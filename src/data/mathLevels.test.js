@@ -1,38 +1,52 @@
 import { MATH_LEVELS, FACT_POOLS } from './mathLevels';
 
-const { buildTimes, buildTimesHard, factToQuestion } = FACT_POOLS;
+const { buildTimes, buildTables, easyLight, isEasyTimes, factToQuestion } = FACT_POOLS;
 const level = id => MATH_LEVELS.find(l => l.id === id);
 
 test('level ids are unique and the times levels follow level 7', () => {
   const ids = MATH_LEVELS.map(l => l.id);
   expect(new Set(ids).size).toBe(ids.length);
-  expect(ids.slice(-4)).toEqual([7, 8, 9, 10]);
+  expect(ids.slice(-6)).toEqual([7, 8, 9, 10, 11, 12]);
 });
 
-test('times 0-9: every fact 0×1..9×9 once (0×0 skipped), answers 0-81', () => {
-  const facts = buildTimes(0, 9);
-  expect(facts).toHaveLength(99);
-  expect(new Set(facts.map(f => f.key)).size).toBe(99);
-  expect(facts.some(f => f.a === 0 && f.b === 0)).toBe(false);
-  expect(facts.some(f => f.a === 7 && f.b === 8)).toBe(true);
-  expect(facts.some(f => f.a === 8 && f.b === 7)).toBe(true);
-  expect(Math.max(...facts.map(f => f.a * f.b))).toBe(81);
+test('no fact is skipped: 0-9 has all 100 (0×0 too), 0-10 has all 121', () => {
+  const nine = buildTimes(0, 9);
+  expect(nine).toHaveLength(100);
+  expect(new Set(nine.map(f => f.key)).size).toBe(100);
+  expect(nine.some(f => f.a === 0 && f.b === 0)).toBe(true);
+  expect(nine.some(f => f.a === 7 && f.b === 8) && nine.some(f => f.a === 8 && f.b === 7)).toBe(true);
+  expect(buildTimes(0, 10)).toHaveLength(121);
+  expect(Math.max(...buildTimes(0, 10).map(f => f.a * f.b))).toBe(100);
 });
 
-test('tricky times 6-9: both factors 2-9, at least one 6-9', () => {
-  const facts = buildTimesHard();
-  expect(facts).toHaveLength(48); // 8×8 pairs minus the 16 with both factors 2-5
-  for (const f of facts) {
-    expect(Math.min(f.a, f.b)).toBeGreaterThanOrEqual(2);
-    expect(Math.max(f.a, f.b)).toBeGreaterThanOrEqual(6);
-    expect(Math.max(f.a, f.b)).toBeLessThanOrEqual(9);
+test('a table pool is that table against 0-10, both orders', () => {
+  const t34 = buildTables([3, 4]);
+  expect(t34).toHaveLength(40); // 121 pairs minus the 81 with neither factor 3 or 4
+  for (let n = 0; n <= 10; n++) {
+    for (const t of [3, 4]) {
+      expect(t34.some(f => f.a === t && f.b === n)).toBe(true);
+      expect(t34.some(f => f.a === n && f.b === t)).toBe(true);
+    }
   }
+  expect(t34.every(f => [3, 4].includes(f.a) || [3, 4].includes(f.b))).toBe(true);
+  expect(buildTables([0, 1, 2, 5, 10])).toHaveLength(85);
+  expect(buildTables([6, 7, 8, 9])).toHaveLength(72);
 });
 
-test('times to 10: up to 10×10 = 100 (a 3-digit answer)', () => {
-  const facts = buildTimes(0, 10);
-  expect(facts).toHaveLength(120);
-  expect(Math.max(...facts.map(f => f.a * f.b))).toBe(100);
+test('fewer 0s and 1s: over 3 decks every hard fact comes 3 times, every easy one exactly once', () => {
+  const facts = buildTimes(0, 9);
+  const easy = facts.filter(isEasyTimes);
+  const hard = facts.filter(f => !isEasyTimes(f));
+  expect(easy).toHaveLength(36);
+  const next = easyLight(facts);
+  const counts = {};
+  for (let d = 0; d < 3; d++) {
+    const deck = next();
+    expect(deck.filter(isEasyTimes).length).toBe(12); // a third of the easy ones per deck
+    for (const f of deck) counts[f.key] = (counts[f.key] || 0) + 1;
+  }
+  for (const f of hard) expect(counts[f.key]).toBe(3);
+  for (const f of easy) expect(counts[f.key]).toBe(1);
 });
 
 test('a times question shows × and has the product as its answer', () => {
@@ -43,21 +57,30 @@ test('a times question shows × and has the product as its answer', () => {
   expect(factToQuestion({ a: 9, b: 4, op: '-' }).answer).toBe(5);
 });
 
+// [level id, the facts it covers, biggest answer]
 test.each([
-  [8, 99, 81],
-  [9, 48, 81],
-  [10, 120, 100],
-])('level %s deals every fact once per deck, all ×, answers ≤ %s', (id, deckSize, maxAnswer) => {
+  [8, buildTables([0, 1, 2, 5, 10]), 100],
+  [9, buildTables([3, 4]), 40],
+  [10, buildTables([6, 7, 8, 9]), 90],
+  [11, buildTimes(0, 9), 81],
+  [12, buildTimes(0, 10), 100],
+])('level %s: three decks deal every one of its facts, all ×, nothing else', (id, pool, maxAnswer) => {
   const gen = level(id).generate;
+  const easyCount = pool.filter(isEasyTimes).length;
+  const draws = 3 * (pool.length - easyCount) + easyCount; // exactly three decks
   const seen = new Set();
-  for (let i = 0; i < deckSize; i++) {
+  let easySeen = 0;
+  for (let i = 0; i < draws; i++) {
     const q = gen();
     expect(q.op).toBe('×');
     expect(q.answer).toBe(q.a * q.b);
     expect(q.answer).toBeLessThanOrEqual(maxAnswer);
     expect(String(q.answer).length).toBeLessThanOrEqual(3); // the pad takes up to 3 digits
     expect(q.display).toBe(`${q.a} × ${q.b}`);
+    expect(pool.some(f => f.a === q.a && f.b === q.b)).toBe(true);
+    if (Math.min(q.a, q.b) <= 1) easySeen++;
     seen.add(q.display);
   }
-  expect(seen.size).toBe(deckSize); // no repeats inside one pass of the deck
+  expect(seen.size).toBe(pool.length); // no fact skipped
+  expect(easySeen).toBe(easyCount); // the easy ones: once in three decks
 });

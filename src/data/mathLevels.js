@@ -1,7 +1,7 @@
 // Math levels matching SC College and Career Ready Standards progression
 // Counting levels (0A-0C) for pre-readers learning number identification
 // Math levels (1-7) for addition/subtraction facts
-// Times-table levels (8-10) for multiplication facts (shown with ×)
+// Times-table levels (8-12) for multiplication facts (shown with ×)
 
 // Vehicle types for counting levels — rotates randomly each question
 const VEHICLES = [
@@ -17,22 +17,24 @@ const VEHICLES = [
   { emoji: '🚜', name: 'bulldozers' },
 ];
 
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 // Deck-based generator: shuffles a fact pool and deals without replacement.
 // When the deck runs out, reshuffle. Guarantees no near-duplicates inside a cycle.
+// `facts` is a list, or a function that returns the next deck's list (see easyLight).
 function deckGenerator(facts, toQuestion) {
   let deck = [];
   let lastDealt = null;
-  const shuffle = arr => {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  };
   return () => {
     if (deck.length === 0) {
-      deck = shuffle(facts);
+      deck = shuffle(typeof facts === 'function' ? facts() : facts);
       // Avoid the very first card of a new deck matching the last card of the old one
       if (lastDealt && deck.length > 1 && deck[deck.length - 1].key === lastDealt.key) {
         [deck[deck.length - 1], deck[0]] = [deck[0], deck[deck.length - 1]];
@@ -120,22 +122,40 @@ function buildSubTo18() {
   return facts;
 }
 
-// Times tables: every (a,b) with a,b in [lo,hi]; skip 0×0 (the add levels skip 0+0 too).
+// Times tables: every (a,b) with a,b in [lo,hi], 0×0 included (Ryan 12/19: she does them ALL).
 // Both orders are separate facts (3×7 and 7×3), as on a times-table chart.
 function buildTimes(lo, hi) {
   const facts = [];
   for (let a = lo; a <= hi; a++) {
     for (let b = lo; b <= hi; b++) {
-      if (a === 0 && b === 0) continue;
       facts.push({ a, b, op: '×', key: `x${a}x${b}` });
     }
   }
   return facts;
 }
 
-// The tricky tables: ×6 to ×9 against 2-9 (no ×0 / ×1 giveaways), both orders.
-function buildTimesHard() {
-  return buildTimes(2, 9).filter(f => Math.max(f.a, f.b) >= 6);
+// The listed tables against 0-10, both orders: [3, 4] = 3×0..3×10, 0×3..10×3, and the same for 4.
+function buildTables(tables) {
+  return buildTimes(0, 10).filter(f => tables.includes(f.a) || tables.includes(f.b));
+}
+
+// Ryan 12/19: never skip a fact, just ask fewer of the easy ×0 and ×1 ones. Each deck holds every
+// other fact once plus the next third of the easy ones (re-split every 3 decks), so the easy ones
+// come up a third as often and every one of them still comes up once in every 3 decks.
+const isEasyTimes = f => Math.min(f.a, f.b) <= 1;
+const EASY_PARTS = 3;
+function easyLight(facts) {
+  const easy = facts.filter(isEasyTimes);
+  const rest = facts.filter(f => !isEasyTimes(f));
+  let parts = [];
+  let turn = 0;
+  return () => {
+    if (turn % EASY_PARTS === 0) {
+      const mixed = shuffle(easy);
+      parts = Array.from({ length: EASY_PARTS }, (_, i) => mixed.filter((_, j) => j % EASY_PARTS === i));
+    }
+    return [...rest, ...parts[turn++ % EASY_PARTS]];
+  };
 }
 
 // Convert a fact (with op) into a question object the game expects.
@@ -255,31 +275,45 @@ export const MATH_LEVELS = [
       factToQuestion,
     ),
   },
-  // === TIMES TABLES ===
+  // === TIMES TABLES === (every fact; ×0 and ×1 asked a third as often - see easyLight)
   {
     id: 8,
-    name: 'Times Tables 0-9',
-    description: 'Every times fact from 0×0 to 9×9',
+    name: '×0 ×1 ×2 ×5 ×10',
+    description: 'The 0, 1, 2, 5 and 10 times tables',
     passThreshold: 0.95,
-    generate: deckGenerator(buildTimes(0, 9), factToQuestion),
+    generate: deckGenerator(easyLight(buildTables([0, 1, 2, 5, 10])), factToQuestion),
   },
   {
     id: 9,
-    name: 'Tricky Times 6-9',
-    description: 'The hard ones: ×6, ×7, ×8 and ×9',
+    name: '×3 ×4',
+    description: 'The 3 and 4 times tables',
     passThreshold: 0.95,
-    generate: deckGenerator(buildTimesHard(), factToQuestion),
+    generate: deckGenerator(easyLight(buildTables([3, 4])), factToQuestion),
   },
   {
     id: 10,
-    name: 'Times Tables to 10',
+    name: '×6 ×7 ×8 ×9',
+    description: 'The 6, 7, 8 and 9 times tables',
+    passThreshold: 0.95,
+    generate: deckGenerator(easyLight(buildTables([6, 7, 8, 9])), factToQuestion),
+  },
+  {
+    id: 11,
+    name: 'All Times 0-9',
+    description: 'Every times fact from 0×0 to 9×9',
+    passThreshold: 0.95,
+    generate: deckGenerator(easyLight(buildTimes(0, 9)), factToQuestion),
+  },
+  {
+    id: 12,
+    name: 'All Times to 10',
     description: 'Every times fact up to 10×10 = 100',
     passThreshold: 0.95,
-    generate: deckGenerator(buildTimes(0, 10), factToQuestion),
+    generate: deckGenerator(easyLight(buildTimes(0, 10)), factToQuestion),
   },
 ];
 
 // Fact pools, exported for tests.
-export const FACT_POOLS = { buildTimes, buildTimesHard, factToQuestion };
+export const FACT_POOLS = { buildTimes, buildTables, easyLight, isEasyTimes, factToQuestion };
 
 export const QUESTIONS_PER_ROUND = 20;

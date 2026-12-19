@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frost Wing moving test</title>
+<meta name="claude:search" content="A moving test for a kids' math game: a painted ice dragon egg sits in a moonlit cave, its frost ferns glow and crack with each right answer, then it shatters and a young blue ice dragon with silver antlers hatches. She breathes, blinks, puffs cold mist, flicks her tail, flaps her wing and chomps the answer numbers that fly in. Buttons play each moment, plus slow motion and a box to say what to change.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#061a2e;--deep:#03101d;--card:#0b2742;--ink:#eaf6ff;--soft:#a9c8e2;--ice:#8be9ff;--line:#1d4a72}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5.4vw,50px)}
+h2{font-size:clamp(26px,3.6vw,34px)}
+.band{padding:clamp(20px,3.4vw,44px) max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.top p{color:var(--soft);font-size:clamp(17px,2.2vw,20px);margin:10px 0 0;max-width:40em}
+#stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:#020a14;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+#scene text{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+button{font:600 18px/1 Fredoka,Nunito,system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:999px;min-height:48px;padding:12px 22px;cursor:pointer}
+button:hover{border-color:var(--ice)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+button.big{background:var(--ice);color:#03223a;border-color:var(--ice);font-size:22px;min-height:56px;padding:14px 30px}
+button.big:hover{background:#b6f2ff}
+button[aria-pressed=true]{border-color:var(--ice);box-shadow:0 0 0 4px rgba(139,233,255,.18)}
+.slow{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 6px;color:var(--soft);cursor:pointer}
+.slow input{width:24px;height:24px;accent-color:var(--ice)}
+#say{margin:14px 0 0;font-weight:700;color:var(--ice);min-height:1.6em;font-size:19px}
+.look{background:var(--deep)}
+.look ul{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.look li{background:var(--card);border-radius:18px;padding:16px 18px}
+.look b{display:block;font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:20px;color:var(--ice);margin-bottom:4px}
+.look li span{color:var(--soft)}
+.verdict .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+textarea{display:block;width:100%;max-width:640px;margin-top:14px;font:16px/1.5 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:96px;resize:vertical}
+textarea::placeholder{color:#7d9cb8}
+#saved{margin:12px 0 0;color:var(--ice);font-weight:700;min-height:1.5em}
+.note{color:var(--soft);font-size:15px;margin:10px 0 0}
+@media(max-width:640px){#stage{aspect-ratio:4/5;border-radius:16px}button.big{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in">
+  <h1>Frost Wing, moving test</h1>
+  <p>Her egg glows and cracks along its frost ferns, then she hatches and gobbles up the answers. Press <b>Right answer</b>.</p>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="in">
+  <div id="stage"><svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The frost egg in a moonlit cave"></svg></div>
+  <div class="controls">
+    <button id="go" class="big" type="button">Right answer</button>
+    <button id="flap" type="button">Happy flap</button>
+    <button id="again" type="button">Start over</button>
+    <label class="slow"><input type="checkbox" id="slow"> Slow motion</label>
+  </div>
+  <p id="say" aria-live="polite">Loading the egg…</p>
+</div></main>
+
+<section class="band look"><div class="in">
+  <h2>What to look for</h2>
+  <ul>
+    <li><b>Her legs</b><span>Always two back legs on the ground and two front legs held up like arms. The test never redraws a leg.</span></li>
+    <li><b>The egg</b><span>Answers 1 and 2 light the frost ferns and open cracks. Answer 3 breaks it into real pieces of the egg picture.</span></li>
+    <li><b>Breathing and blinks</b><span>Her chest rises and falls, she blinks, and cold mist puffs from her nose.</span></li>
+    <li><b>Tail tip and wing</b><span>The curl of her tail flicks now and then, and her wing settles.</span></li>
+    <li><b>The chomp</b><span>After she hatches, each right answer flies in from the cave mouth and she snaps it up, then flaps.</span></li>
+  </ul>
+</div></section>
+
+<section class="band verdict"><div class="in">
+  <h2>What does Iona think?</h2>
+  <div class="row">
+    <button id="yes" type="button" aria-pressed="false">Keep going</button>
+    <button id="no" type="button" aria-pressed="false">Change something</button>
+  </div>
+  <textarea id="note" placeholder="What should change? (Dad can type it)"></textarea>
+  <div class="row"><button id="save" type="button">Save</button></div>
+  <p id="saved" aria-live="polite"></p>
+  <p class="note">Claude reads what you save here.</p>
+</div></section>
+
+<script>
+{
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const el = (tag, attrs, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const say = $('say'), svg = $('scene'), stage = $('stage');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
+
+// ---- 2D matrices [a b c d e f] ----
+const mul = (m, n) => [m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1], m[0]*n[2]+m[2]*n[3], m[1]*n[2]+m[3]*n[3], m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5]];
+const T = (x, y) => [1, 0, 0, 1, x, y];
+const S = (x, y) => [x, 0, 0, y, 0, 0];
+const R = d => { const r = d * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return [c, s, -s, c, 0, 0]; };
+const about = (m, p) => mul(mul(T(p[0], p[1]), m), T(-p[0], -p[1]));
+const at = (m, p) => [m[0]*p[0]+m[2]*p[1]+m[4], m[1]*p[0]+m[3]*p[1]+m[5]];
+const css = m => 'matrix(' + m.map(v => +v.toFixed(4)).join(' ') + ')';
+const lerp = (a, b, u) => a + (b - a) * u;
+const clamp = (u, a = 0, b = 1) => Math.min(b, Math.max(a, u));
+const easeOut = u => 1 - (1 - u) ** 3;
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// ---- the cave layout (game contract: nest in the left third on the floor line) ----
+const FLOOR = 790, NEST = 520, ES = 0.75, KS = 0.42;
+const FEET = [348, 1035];                      // between her feet, in the painting (she faces left there)
+const KX = NEST - (960 - FEET[0]) * KS, KY = FLOOR - FEET[1] * KS;
+const KID = mul(T(KX + 960 * KS, KY), S(-KS, KS)); // mirrored, so she faces the cave mouth on the right
+const EGG = mul(T(NEST - 128 * ES, FLOOR - 395 * ES), S(ES, ES));
+const EGG_MID = at(EGG, [128, 170]);
+let vb = [0, 0, 1600, 900];
+
+const ANSWERS = [12, 24, 35, 42, 56, 63, 72, 81, 18, 49, 27, 36];
+const NUMS = { n: 0 };
+
+let rig, egg, parts = {};
+const files = [];
+
+function build() {
+  const defs = el('defs', {}, svg);
+  defs.innerHTML = `
+    <radialGradient id="pool"><stop offset="0" stop-color="#9fe8ff" stop-opacity=".28"/><stop offset="1" stop-color="#9fe8ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="puff"><stop offset="0" stop-color="#f2fcff" stop-opacity=".9"/><stop offset=".55" stop-color="#bdefff" stop-opacity=".35"/><stop offset="1" stop-color="#bdefff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="flash"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset=".4" stop-color="#c9f4ff" stop-opacity=".75"/><stop offset="1" stop-color="#8be9ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="numglow"><stop offset="0" stop-color="#8be9ff" stop-opacity=".55"/><stop offset="1" stop-color="#8be9ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="maw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22123a"/><stop offset="1" stop-color="#8a3a62"/></linearGradient>`;
+  el('image', { href: 'cave.webp', x: 0, y: 0, width: 1600, height: 900, preserveAspectRatio: 'xMidYMid slice' }, svg);
+  el('ellipse', { cx: NEST + 30, cy: FLOOR + 6, rx: 330, ry: 44, fill: 'url(#pool)' }, svg);
+  parts.shadow = el('ellipse', { cx: NEST + 20, cy: FLOOR + 3, rx: 165, ry: 15, fill: '#01060f', opacity: 0 }, svg);
+
+  const img = (parent, dir, name, p) => el('image', { href: `${dir}/${name}.webp`, x: p.x, y: p.y, width: p.w, height: p.h }, parent);
+  const E = egg.parts;
+  const eggG = el('g', { transform: css(EGG) }, svg);
+  img(eggG, 'egg', 'pile_back', E.pile_back);
+  parts.shell = el('g', {}, eggG);
+  img(parts.shell, 'egg', 'shell', E.shell);
+  parts.inner = img(parts.shell, 'egg', 'inner', E.inner);
+  parts.o = [1, 2, 3].map(k => img(parts.shell, 'egg', 'o' + k, E['o' + k]));
+  img(eggG, 'egg', 'pile_front', E.pile_front);
+
+  const K = rig.parts;
+  parts.kid = el('g', { opacity: 0 }, svg);
+  parts.body = el('g', {}, parts.kid);
+  parts.wing = el('g', {}, parts.body); img(parts.wing, 'kid', 'wing', K.wing);
+  img(parts.body, 'kid', 'base', K.base);
+  parts.tail = el('g', {}, parts.body); img(parts.tail, 'kid', 'tail', K.tail);
+  parts.head = el('g', {}, parts.body);
+  parts.maw = el('path', { fill: 'url(#maw)' }, parts.head);
+  img(parts.head, 'kid', 'head', K.head);
+  el('path', { d: 'M93 437.6 L107 436.8 L100.5 449 Z M144 434 L156 433.2 L150.5 445 Z', fill: '#f4fbff', stroke: '#9fc6dc', 'stroke-width': 1 }, parts.head);
+  parts.jaw = el('g', {}, parts.head); img(parts.jaw, 'kid', 'jaw', K.jaw);
+  parts.eye = img(parts.head, 'kid', 'eye_shut', K.eye_shut); parts.eye.setAttribute('opacity', 0);
+
+  parts.shards = el('g', { transform: css(EGG) }, svg);
+  parts.pieces = egg.pieces.map(p => {
+    const q = E[p.id];
+    const g = el('g', { display: 'none' }, parts.shards);
+    img(g, 'egg', p.id, q);
+    return { g, cx: p.cx, cy: p.cy };
+  });
+  parts.fx = el('g', {}, svg);
+}
+
+// ---- time: one virtual clock, so slow motion slows everything ----
+let clock = 0, last = 0, slow = false, frozen = false, forced = null;
+const timers = [], actions = [], sprites = [];
+const after = (s, fn) => timers.push({ at: clock + s, fn });
+const play = (dur, fn, done) => actions.push({ t0: clock, dur, fn, done });
+
+const st = { stage: 0, hatched: false, overlay: [0, 0, 0], inner: 0, chomps: 0, busy: false,
+  nextBlink: 2, nextFlick: 4, nextSettle: 7, lastB: 0 };
+
+function idle(t) {
+  const b = Math.sin(2 * Math.PI * t / 3.4);
+  return {
+    b,
+    wing: -2.5 * (0.5 + 0.5 * b) * calm,
+    head: 1.1 * Math.sin(2 * Math.PI * t / 4.3 + 0.7) * calm,
+    headDY: 2 * Math.sin(2 * Math.PI * t / 4.3 + 2.1) * calm,
+    jaw: 0, tail: 1.2 * Math.sin(2 * Math.PI * t / 2.9) * calm, eye: 0,
+    sx: 1 - 0.004 * b * calm, sy: 1 + 0.012 * b * calm, pop: 1, hop: 0, alpha: 1,
+    eggRot: 0
+  };
+}
+
+function pose() {
+  const p = idle(clock);
+  if (st.stage > 0 && !st.hatched) {
+    const amp = [0, 1.0, 2.0, 2.6][st.stage] * calm, per = [1, 1.9, 1.15, 0.6][st.stage];
+    p.eggRot = amp * Math.sin(2 * Math.PI * clock / per);
+  }
+  if (!st.hatched) p.alpha = 0;
+  for (let i = actions.length - 1; i >= 0; i--) {
+    const a = actions[i], u = clamp((clock - a.t0) / a.dur);
+    a.fn(u, p);
+    if (u >= 1) { actions.splice(i, 1); a.done && a.done(); }
+  }
+  return forced ? Object.assign(p, forced) : p;
+}
+
+let M = { head: KID };
+function render(p) {
+  // egg
+  parts.shell.setAttribute('transform', `rotate(${p.eggRot.toFixed(3)} 128 336)`);
+  const pulse = 0.84 + 0.16 * Math.sin(2 * Math.PI * clock / 1.4);
+  parts.o.forEach((o, k) => o.setAttribute('opacity', (st.overlay[k] * (k === 2 ? 1 : pulse)).toFixed(3)));
+  parts.inner.setAttribute('opacity', (st.inner * pulse).toFixed(3));
+  // dragon
+  parts.kid.setAttribute('opacity', p.alpha.toFixed(3));
+  parts.shadow.setAttribute('opacity', (0.42 * p.alpha * p.pop).toFixed(3));
+  const kid = mul(KID, mul(T(0, -p.hop), about(S(p.pop, p.pop), FEET)));
+  parts.kid.setAttribute('transform', css(kid));
+  const body = about(S(p.sx, p.sy), FEET);
+  parts.body.setAttribute('transform', css(body));
+  const P = rig.pivots;
+  parts.wing.setAttribute('transform', css(about(R(p.wing), P.wing)));
+  parts.tail.setAttribute('transform', css(about(R(p.tail), P.tail)));
+  const head = mul(T(0, p.headDY), about(R(p.head), P.head));
+  parts.head.setAttribute('transform', css(head));
+  const jaw = about(R(p.jaw), P.jaw);
+  parts.jaw.setAttribute('transform', css(jaw));
+  parts.eye.setAttribute('opacity', p.eye.toFixed(3));
+  // the inside of the mouth: between the upper lip line and the jaw's (rotated) top edge
+  const line = rig.mouth_line, low = line.map(q => at(jaw, q)).reverse();
+  const a = line[0], b = low[low.length - 1], gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const lips = [(a[0] + b[0]) / 2 + 0.45 * gap, (a[1] + b[1]) / 2];   // the open front of the mouth bows inward
+  parts.maw.setAttribute('d', p.jaw < -0.3 ? 'M' + line.concat(low, [lips]).map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L') + ' Z' : '');
+  M.head = mul(mul(kid, body), head);
+}
+
+// ---- little effects drawn in cave space ----
+function spawn(node, life, step) { sprites.push({ node, t0: clock, life, step }); parts.fx.appendChild(node); }
+function tickSprites() {
+  for (let i = sprites.length - 1; i >= 0; i--) {
+    const s = sprites[i], u = (clock - s.t0) / s.life;
+    if (u >= 1) { s.node.remove(); sprites.splice(i, 1); continue; }
+    s.step(u, s.node);
+  }
+}
+function mist() {
+  const [x, y] = at(M.head, rig.marks.snout);
+  for (let i = 0; i < 3; i++) after(i * 0.16, () => {
+    const c = el('circle', { cx: x, cy: y, r: 4, fill: 'url(#puff)' });
+    const vx = rand(26, 46), vy = rand(-16, -6), r1 = rand(18, 30);
+    spawn(c, 1.7, (u, n) => {
+      n.setAttribute('cx', (x + vx * u * 1.7).toFixed(1));
+      n.setAttribute('cy', (y + vy * u * 1.7).toFixed(1));
+      n.setAttribute('r', lerp(4, r1, easeOut(u)).toFixed(1));
+      n.setAttribute('opacity', (0.5 * (1 - u) * Math.min(1, u * 6)).toFixed(3));
+    });
+  });
+}
+const STAR = 'M0 -7 L1.8 -1.8 L7 0 L1.8 1.8 L0 7 L-1.8 1.8 L-7 0 L-1.8 -1.8 Z';
+function sparkle(x, y, n, speed, life) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + rand(-0.3, 0.3), v = speed * rand(0.6, 1.2), s0 = rand(0.6, 1.3), spin = rand(-200, 200);
+    const s = el('path', { d: STAR, fill: '#e9fbff' });
+    spawn(s, life, (u, node) => {
+      const d = v * easeOut(u);
+      node.setAttribute('transform', `translate(${(x + Math.cos(a) * d).toFixed(1)} ${(y + Math.sin(a) * d + 30 * u * u).toFixed(1)}) rotate(${(spin * u).toFixed(1)}) scale(${(s0 * (1 - u * 0.6)).toFixed(3)})`);
+      node.setAttribute('opacity', (1 - u).toFixed(3));
+    });
+  }
+}
+
+// ---- the egg: three right answers ----
+function crack(k) {
+  st.stage = k;
+  const target = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]][k], innerT = [0, 0.2, 0.42, 0.8][k];
+  const from = st.overlay.slice(), innerFrom = st.inner;
+  play(k === 3 ? 0.25 : 0.6, u => { st.overlay = from.map((v, i) => lerp(v, target[i], u)); st.inner = lerp(innerFrom, innerT, u); });
+  const amp = [0, 4, 6, 7][k] * calm, dur = k === 3 ? 0.6 : 0.7;
+  play(dur, (u, p) => { p.eggRot += amp * Math.exp(-3 * u) * Math.sin(u * dur * 2 * Math.PI * 7); });
+  sparkle(EGG_MID[0], EGG_MID[1] - 150, 6 + k * 3, 120, 0.8);
+}
+
+function hatch() {
+  crack(3);
+  say.textContent = 'Crack… crack… CRASH!';
+  after(0.6, burst);
+}
+
+function burst() {
+  st.hatched = true;
+  parts.shell.setAttribute('display', 'none');
+  const [cx, cy] = [128, 200];
+  parts.pieces.forEach(q => {
+    const dx = q.cx - cx, dy = q.cy - cy, len = Math.hypot(dx, dy) || 1;
+    const low = q.cy > 270;
+    const speed = (low ? rand(80, 150) : rand(260, 460)) * calm;
+    q.s = { x: 0, y: 0, vx: dx / len * speed, vy: dy / len * speed - (low ? 60 : 240) * calm, r: 0, vr: rand(-420, 420) * calm, t0: clock, low };
+    q.g.removeAttribute('display');
+    q.g.setAttribute('opacity', 1);
+  });
+  // flash + frost swirl
+  const fl = el('circle', { cx: EGG_MID[0], cy: EGG_MID[1], r: 20, fill: 'url(#flash)' });
+  spawn(fl, 0.5, (u, n) => { n.setAttribute('r', lerp(30, 300, easeOut(u)).toFixed(1)); n.setAttribute('opacity', (1 - u).toFixed(3)); });
+  for (let i = 0; i < 26; i++) {
+    const a0 = rand(0, Math.PI * 2), w = rand(3, 5.5), r0 = rand(20, 60), grow = rand(180, 280), rise = rand(40, 110), sz = rand(2.5, 6);
+    const c = el('circle', { r: sz, fill: '#e6faff' });
+    spawn(c, 1.3, (u, n) => {
+      const a = a0 + w * u * 1.3, r = r0 + grow * easeOut(u);
+      n.setAttribute('cx', (EGG_MID[0] + Math.cos(a) * r).toFixed(1));
+      n.setAttribute('cy', (EGG_MID[1] + Math.sin(a) * r * 0.55 - rise * u).toFixed(1));
+      n.setAttribute('opacity', (0.95 * (1 - u)).toFixed(3));
+    });
+  }
+  sparkle(EGG_MID[0], EGG_MID[1], 14, 230, 1.0);
+  // she pops out
+  play(0.8, (u, p) => {
+    const s = u < 0.45 ? lerp(0.3, 1.08, easeOut(u / 0.45)) : u < 0.7 ? lerp(1.08, 0.97, (u - 0.45) / 0.25) : lerp(0.97, 1, (u - 0.7) / 0.3);
+    p.pop = s;
+    p.hop = 70 * Math.sin(Math.PI * clamp(u / 0.62)) * calm;
+    const land = Math.max(0, 1 - Math.abs(u - 0.68) / 0.14);
+    p.sy *= 1 - 0.06 * land; p.sx *= 1 + 0.04 * land;
+    p.alpha = clamp(u / 0.12);
+  });
+  after(1.0, () => blink(0.16));
+  after(1.3, () => blink(0.16));
+  after(1.7, mist);
+  after(1.1, () => { say.textContent = 'She hatched! Press Right answer to feed her a number.'; });
+  st.nextBlink = clock + 4; st.nextFlick = clock + 3; st.nextSettle = clock + 6;
+}
+
+function tickShards(dt) {
+  if (!st.hatched) return;
+  for (const q of parts.pieces) {
+    const s = q.s; if (!s || s.done) continue;
+    const age = clock - s.t0;
+    s.vy += 1500 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.r += s.vr * dt;
+    const fade = s.low ? clamp(1 - (age - 0.2) / 0.6) : clamp(1 - (age - 0.45) / 0.65);
+    q.g.setAttribute('opacity', fade.toFixed(3));
+    q.g.setAttribute('transform', css(mul(T(s.x, s.y), about(R(s.r), [q.cx, q.cy]))));
+    if (fade <= 0) { s.done = true; q.g.setAttribute('display', 'none'); }
+  }
+}
+
+// ---- her moves ----
+function blink(d) { play(d, (u, p) => { p.eye = Math.max(p.eye, clamp(Math.min(u, 1 - u) * 8)); }); }
+function flap(times = 2, amp = 22) {
+  play(0.55 * times, (u, p) => { p.wing += -amp * calm * (0.5 - 0.5 * Math.cos(2 * Math.PI * times * u)) * (1 - 0.25 * u); });
+}
+function flick() { play(1.4, (u, p) => { p.tail += 9 * calm * Math.exp(-3.5 * u) * Math.sin(u * 2 * Math.PI * 1.6); }); }
+function settle() { play(0.9, (u, p) => { p.wing += -10 * calm * Math.sin(Math.PI * u) ** 2; }); }
+
+function chomp() {
+  if (st.busy) { st.chomps = Math.min(2, st.chomps + 1); return; }
+  st.busy = true;
+  const n = ANSWERS[NUMS.n++ % ANSWERS.length];
+  const g = el('g', {});
+  el('circle', { r: 58, fill: 'url(#numglow)' }, g);
+  const tx = el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 76, fill: '#ffffff', stroke: '#0b2a4a', 'stroke-width': 9, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g);
+  tx.textContent = n;
+  const start = [vb[0] + vb[2] + 70, 300], ctrl = [vb[0] + vb[2] * 0.62, 150];
+  const FLY = 0.8;
+  spawn(g, FLY + 0.12, (u, node) => {
+    const tt = u * (FLY + 0.12);
+    const v = clamp(tt / FLY);
+    const end = at(M.head, [118, 443]);
+    const x = (1 - v) ** 2 * start[0] + 2 * (1 - v) * v * ctrl[0] + v * v * end[0];
+    const y = (1 - v) ** 2 * start[1] + 2 * (1 - v) * v * ctrl[1] + v * v * end[1];
+    const s = tt < FLY ? lerp(1, 0.62, v) : lerp(0.62, 0, clamp((tt - FLY) / 0.1));
+    node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(3)})`);
+  });
+  play(1.5, (u, p) => {
+    const t = u * 1.5;
+    let jaw = 0, head = 0;
+    if (t < 0.36) { jaw = 0; head = 0; }
+    else if (t < 0.62) { const v = easeOut((t - 0.36) / 0.26); jaw = -17 * v; head = 5 * v; }
+    else if (t < 0.8) { jaw = -17 + 0.8 * Math.sin(t * 60); head = 5; }
+    else if (t < 0.88) { const v = (t - 0.8) / 0.08; jaw = lerp(-17, 1.5, v); head = lerp(5, -3, v); }
+    else { const v = clamp((t - 0.88) / 0.42); jaw = 1.5 * (1 - v); head = -3 * Math.exp(-4 * v) * Math.cos(v * 8); }
+    p.jaw += jaw; p.head += head * calm;
+    if (t > 0.8 && t < 1.1) p.eye = Math.max(p.eye, clamp(Math.min(t - 0.8, 1.1 - t) * 20));
+    if (t > 0.8 && t < 1.15) { const k = Math.sin(Math.PI * (t - 0.8) / 0.35); p.sy *= 1 - 0.035 * k * calm; p.sx *= 1 + 0.02 * k * calm; }
+  }, () => {
+    st.busy = false;
+    if (st.chomps > 0) { st.chomps--; chomp(); }
+  });
+  after(0.8, () => { const m = at(M.head, [100, 440]); sparkle(m[0], m[1], 10, 70, 0.6); });
+  after(1.05, () => flap(2));
+  after(1.9, mist);
+}
+
+// ---- the loop ----
+function frame(now) {
+  const real = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = frozen ? 0 : real * (slow ? 0.3 : 1);
+  clock += dt;
+  for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= clock) { const t = timers.splice(i, 1)[0]; t.fn(); }
+  if (st.hatched && !forced && !frozen) {
+    if (clock > st.nextBlink) { blink(0.16); if (Math.random() < 0.25) after(0.28, () => blink(0.14)); st.nextBlink = clock + rand(2.6, 5.5); }
+    if (clock > st.nextFlick) { flick(); st.nextFlick = clock + rand(4, 7.5); }
+    if (clock > st.nextSettle) { settle(); st.nextSettle = clock + rand(6, 10); }
+    const b = Math.sin(2 * Math.PI * clock / 3.4);
+    if (st.lastB > 0 && b <= 0 && Math.random() < 0.7) mist();
+    st.lastB = b;
+  }
+  const p = pose();
+  render(p);
+  tickShards(dt);
+  tickSprites();
+  requestAnimationFrame(frame);
+}
+
+function reset() {
+  timers.length = 0; actions.length = 0;
+  sprites.forEach(s => s.node.remove()); sprites.length = 0;
+  Object.assign(st, { stage: 0, hatched: false, overlay: [0, 0, 0], inner: 0, chomps: 0, busy: false });
+  parts.shell.removeAttribute('display');
+  parts.pieces.forEach(q => { q.s = null; q.g.setAttribute('display', 'none'); });
+  say.textContent = 'Her egg, waiting in the nest. Three right answers hatch her.';
+}
+
+const LINES = ['', 'Answer 1: the frost ferns start to glow.', 'Answer 2: cracks are spreading. Something is moving inside!'];
+$('go').addEventListener('click', () => {
+  if (!rig) return;
+  if (st.hatched) return chomp();
+  if (st.stage >= 3) return;
+  const k = st.stage + 1;
+  if (k < 3) { crack(k); say.textContent = LINES[k]; } else hatch();
+});
+$('flap').addEventListener('click', () => {
+  if (!rig) return;
+  if (st.hatched) return flap(2);
+  play(0.6, (u, p) => { p.eggRot += 3 * calm * Math.exp(-3 * u) * Math.sin(u * 0.6 * 2 * Math.PI * 7); });
+  say.textContent = 'She has to hatch first. Press Right answer.';
+});
+$('again').addEventListener('click', () => rig && reset());
+$('slow').addEventListener('change', e => { slow = e.target.checked; });
+
+const fit = () => {
+  const r = stage.getBoundingClientRect();
+  vb = r.height > r.width * 0.95 ? [230, 40, 688, 860] : [0, 0, 1600, 900];
+  svg.setAttribute('viewBox', vb.join(' '));
+};
+const stageWatch = new ResizeObserver(fit); stageWatch.observe(stage);
+
+// for checking poses by hand: __fw.pose({wing:-20, head:5, jaw:-17, tail:8, eye:1}) · __fw.pose(null)
+window.__fw = { pose: q => { forced = q; }, freeze: f => { frozen = !!f; }, state: () => ({ ...st, clock }), hatchNow: () => { if (!st.hatched) { crack(3); burst(); } } };
+
+const load = src => new Promise((ok, bad) => { const i = new Image(); i.onload = ok; i.onerror = () => bad(new Error(src)); i.src = src; });
+(async () => {
+  try {
+    [rig, egg] = await Promise.all([fetch('kid/rig.json').then(r => r.json()), fetch('egg/egg.json').then(r => r.json())]);
+    const list = ['cave.webp', ...Object.keys(rig.parts).map(n => `kid/${n}.webp`), ...Object.keys(egg.parts).map(n => `egg/${n}.webp`)];
+    let got = 0;
+    await Promise.all(list.map(s => load(s).then(() => { got++; say.textContent = `Loading the egg… ${got} of ${list.length}`; })));
+    build(); reset(); fit();
+    last = performance.now();
+    requestAnimationFrame(frame);
+  } catch (err) {
+    say.textContent = 'The test could not load (' + err.message + '). Try reloading the page.';
+  }
+})();
+
+// ---- Iona's verdict (saved for Claude) ----
+let db = null, choice = null;
+const saved = $('saved');
+const mark = c => { choice = c; $('yes').setAttribute('aria-pressed', c === 'keep'); $('no').setAttribute('aria-pressed', c === 'change'); };
+$('yes').addEventListener('click', () => mark('keep'));
+$('no').addEventListener('click', () => { mark('change'); $('note').focus(); });
+$('save').addEventListener('click', async () => {
+  const note = $('note').value.trim();
+  if (!choice && !note) { saved.textContent = 'Tap Keep going or Change something first.'; return; }
+  if (!db) { saved.textContent = 'Could not save here. Tell Claude in the chat instead.'; return; }
+  try {
+    await db.doc('verdicts/frost-step2').set({ choice: choice || 'change', note, at: Date.now() });
+    saved.textContent = 'Saved! Claude will see it.';
+  } catch (err) { saved.textContent = 'Could not save. Tell Claude in the chat instead.'; }
+});
+(async () => {
+  try {
+    db = await (window.claude?.use ? window.claude.use('db') : null);
+    if (!db) return;
+    const snap = await db.doc('verdicts/frost-step2').get();
+    if (snap.exists) {
+      const d = snap.data();
+      mark(d.choice);
+      if (!$('note').value) $('note').value = d.note || '';
+      saved.textContent = 'Saved earlier. Change it and press Save again any time.';
+    }
+  } catch (err) { db = null; }
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

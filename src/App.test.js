@@ -1,8 +1,15 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+test('the title screen offers the times-table levels and one can be picked', () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByText('Dragon Math')).toBeInTheDocument();
+  for (const name of ['Times Tables 0-9', 'Tricky Times 6-9', 'Times Tables to 10']) {
+    expect(screen.getByRole('button', { name })).toBeInTheDocument();
+  }
+  const pick = screen.getByRole('button', { name: 'Times Tables 0-9' });
+  fireEvent.click(pick);
+  // the picked level turns white on orange; the others stay grey
+  expect(pick).toHaveStyle({ color: '#fff' });
+  expect(screen.getByRole('button', { name: 'Addition 0-9' })).toHaveStyle({ color: '#888' });
 });

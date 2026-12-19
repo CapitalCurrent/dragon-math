@@ -5,7 +5,7 @@ import { MATH_LEVELS, QUESTIONS_PER_ROUND } from '../data/mathLevels';
 
 export default function ProgressBar() {
   const { dragon, progress, progressScore, streak, accuracy, level, skillBoost } = useGame();
-  const levelData = MATH_LEVELS[level - 1];
+  const levelData = MATH_LEVELS.find(l => l.id === level);
   if (!dragon) return null;
 
   const stageIndex = Math.min(4, Math.floor(progress * 5));

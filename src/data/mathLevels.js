@@ -1,6 +1,7 @@
 // Math levels matching SC College and Career Ready Standards progression
 // Counting levels (0A-0C) for pre-readers learning number identification
 // Math levels (1-7) for addition/subtraction facts
+// Times-table levels (8-10) for multiplication facts (shown with ×)
 
 // Vehicle types for counting levels — rotates randomly each question
 const VEHICLES = [
@@ -119,8 +120,29 @@ function buildSubTo18() {
   return facts;
 }
 
+// Times tables: every (a,b) with a,b in [lo,hi]; skip 0×0 (the add levels skip 0+0 too).
+// Both orders are separate facts (3×7 and 7×3), as on a times-table chart.
+function buildTimes(lo, hi) {
+  const facts = [];
+  for (let a = lo; a <= hi; a++) {
+    for (let b = lo; b <= hi; b++) {
+      if (a === 0 && b === 0) continue;
+      facts.push({ a, b, op: '×', key: `x${a}x${b}` });
+    }
+  }
+  return facts;
+}
+
+// The tricky tables: ×6 to ×9 against 2-9 (no ×0 / ×1 giveaways), both orders.
+function buildTimesHard() {
+  return buildTimes(2, 9).filter(f => Math.max(f.a, f.b) >= 6);
+}
+
 // Convert a fact (with op) into a question object the game expects.
 function factToQuestion(f) {
+  if (f.op === '×') {
+    return { a: f.a, b: f.b, op: '×', answer: f.a * f.b, display: `${f.a} × ${f.b}` };
+  }
   if (f.op === '-') {
     return { a: f.a, b: f.b, op: '-', answer: f.a - f.b, display: `${f.a} − ${f.b}` };
   }
@@ -233,6 +255,31 @@ export const MATH_LEVELS = [
       factToQuestion,
     ),
   },
+  // === TIMES TABLES ===
+  {
+    id: 8,
+    name: 'Times Tables 0-9',
+    description: 'Every times fact from 0×0 to 9×9',
+    passThreshold: 0.95,
+    generate: deckGenerator(buildTimes(0, 9), factToQuestion),
+  },
+  {
+    id: 9,
+    name: 'Tricky Times 6-9',
+    description: 'The hard ones: ×6, ×7, ×8 and ×9',
+    passThreshold: 0.95,
+    generate: deckGenerator(buildTimesHard(), factToQuestion),
+  },
+  {
+    id: 10,
+    name: 'Times Tables to 10',
+    description: 'Every times fact up to 10×10 = 100',
+    passThreshold: 0.95,
+    generate: deckGenerator(buildTimes(0, 10), factToQuestion),
+  },
 ];
+
+// Fact pools, exported for tests.
+export const FACT_POOLS = { buildTimes, buildTimesHard, factToQuestion };
 
 export const QUESTIONS_PER_ROUND = 20;

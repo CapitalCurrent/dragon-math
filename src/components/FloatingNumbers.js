@@ -100,7 +100,9 @@ export default function FloatingNumbers() {
             <NumberBubble value={currentQuestion.b} color={colors.secondary} glow={colors.glow} delay={0.2} />
             <OperatorBubble op="=" color="#8888aa" glow={colors.glow} />
             <motion.div
-              className="w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center text-3xl md:text-4xl font-black"
+              className={`w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center font-black ${
+                answerDraft.length >= 3 ? 'text-2xl md:text-3xl' : 'text-3xl md:text-4xl' /* 100 stays inside the ring */
+              }`}
               style={{
                 borderColor: colors.accent,
                 color: colors.accent,

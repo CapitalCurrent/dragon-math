@@ -1,0 +1,845 @@
+// THE FROST WING PUPPET (v2.10.0) - Iona's dragon, cut into parts that this code moves.
+//
+// Four paintings (baby, young, teen, grown-up), all from her sheet F "Pale Ice". Each painting is
+// cut into parts (wing, body, tail, head, jaw, closed eye, antlers); every part has a deeper-blue
+// twin and a white glow twin. She grows a little every right answer (the GROW table), and three
+// frost swirls (answers 6, 11, 17) change how she looks without changing how big she is. The egg
+// cracks along its ferns and shatters into real pieces of the egg picture. The floor answers back:
+// ripples and splashes in the puddle, dust on the rock, soft shadows, a reflection.
+//
+// This is the engine of the approved round 2 page (tools/dragon-morph/puppet/round2.html), moved
+// into the game. Its look and timing are unchanged; what changed is how it is driven: the game feeds
+// it right answers (feed), the screen layout gives it a camera (setView), and it reports her age.
+//
+// The legs are never redrawn or moved: two hind legs on the floor, two front legs held up like arms,
+// at every age (Iona counts them).
+//
+// Everything is drawn in CAVE px: the cave painting is 1600 x 900, the floor line is y = 790.
+
+export const FLOOR = 790;
+export const NEST = 520;
+const ES = 0.75;          // the egg picture, cave px per egg px
+const TAIL_ROOM = 250;    // her tail tip never goes left of this as she grows
+
+// her four ages (sc = painting px per sheet px; K = cave px per sheet px)
+const K = 1.04;
+export const AGES = [
+  { id: 'a1', name: 'baby', sc: 3.9079, breath: 3.0, jaw: -22 },
+  { id: 'a2', name: 'young', sc: 3.0687, breath: 3.4, jaw: -17 },
+  { id: 'a3', name: 'teen', sc: 2.3015, breath: 3.8, jaw: -16 },
+  { id: 'a4', name: 'grown-up', sc: 1.7754, breath: 4.2, jaw: -15 },
+];
+AGES.forEach(A => { A.ks = K / A.sc; });
+// the answers each age lasts; 6, 11 and 17 are the swirls. Answers 1-2 crack the egg, 3 hatches her.
+export const SPANS = [[3, 5], [6, 10], [11, 16], [17, 20]];
+export const ageFor = n => { for (let i = 3; i >= 0; i--) if (n >= SPANS[i][0]) return i; return -1; };
+
+// ---- how she grows, answer by answer (worked out from the four paintings: tools/dragon-morph/puppet/growth/grow_plan.py).
+// Each row: size (cave px per painting px) · wings · head · tail tip · antlers · body width · body height · deeper blue.
+// Her eye height grows the same 7.5 % every answer; her face never shrinks; each age looks like its own painting in
+// the middle of its answers; each age also has a row for the swirl answer, so she grows to it before the swap.
+export const GROW = [
+  { n0: 3, rows: [
+    [0.2129, 1, 1, 1, 1, 1, 1, 0],                                  // 3 (hatch)
+    [0.2195, 1.0432, 1.0432, 1.0432, 1, 0.9767, 1.0433, 0.05],      // 4
+    [0.2315, 1.097, 0.9887, 1.0129, 1.1073, 0.9533, 1.0867, 0.1],   // 5
+    [0.2442, 1.1539, 0.9374, 0.9837, 1.226, 0.93, 1.13, 0.15],      // 6 (inside the swirl)
+  ] },
+  { n0: 6, rows: [
+    [0.2424, 0.9903, 1.2684, 1.1617, 0.784, 1, 1, 0.15],            // 6
+    [0.2666, 0.9994, 1.1536, 1.0824, 0.8681, 1, 1, 0.2],            // 7
+    [0.2925, 1.0104, 1.0512, 1.0104, 0.9612, 1, 1, 0.25],           // 8
+    [0.3111, 1.0319, 0.9883, 0.9898, 0.9992, 0.9833, 1.03, 0.3],    // 9
+    [0.3307, 1.0545, 0.9298, 0.9703, 1.0386, 0.9667, 1.06, 0.35],   // 10
+    [0.3513, 1.0784, 0.8754, 0.9518, 1.0797, 0.95, 1.09, 0.4],      // 11 (inside the swirl)
+  ] },
+  { n0: 11, rows: [
+    [0.332, 1.0168, 1.3185, 1.1284, 0.8608, 1, 1, 0.4],             // 11
+    [0.3622, 1.0127, 1.2089, 1.0779, 0.8948, 1, 1, 0.45],           // 12
+    [0.3946, 1.0097, 1.1096, 1.0309, 0.9302, 1, 1, 0.5],            // 13
+    [0.4294, 1.0124, 1.0199, 1.0287, 0.9899, 1, 1, 0.55],           // 14
+    [0.4592, 1.0378, 1.0612, 1.0889, 0.9699, 1, 1, 0.6],            // 15
+    [0.4909, 1.064, 1.1043, 1.1528, 0.9503, 1, 1, 0.65],            // 16
+    [0.5248, 1.0912, 1.1495, 1.2207, 0.9312, 1, 1, 0.7],            // 17 (inside the swirl)
+  ] },
+  { n0: 17, rows: [
+    [0.5133, 0.9631, 0.9419, 0.9179, 1.031, 1, 1, 0.7],             // 17
+    [0.5488, 0.9875, 0.9802, 0.9718, 1.0102, 1, 1, 0.75],           // 18
+    [0.5883, 1, 1, 1, 1, 1, 1, 0.8],                                // 19
+    [0.6326, 1, 1, 1, 1, 1, 1, 0.85],                               // 20
+  ] },
+];
+const KEYS = ['size', 'ws', 'hs', 'ts', 'as', 'sx', 'sy', 'tint'];
+
+// ---- 2D matrices [a b c d e f] ----
+const mul = (m, n) => [m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1], m[0]*n[2]+m[2]*n[3], m[1]*n[2]+m[3]*n[3], m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5]];
+const T = (x, y) => [1, 0, 0, 1, x, y];
+const S = (x, y = x) => [x, 0, 0, y, 0, 0];
+const R = d => { const r = d * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return [c, s, -s, c, 0, 0]; };
+const about = (m, p) => mul(mul(T(p[0], p[1]), m), T(-p[0], -p[1]));
+const at = (m, p) => [m[0]*p[0]+m[2]*p[1]+m[4], m[1]*p[0]+m[3]*p[1]+m[5]];
+const css = m => 'matrix(' + m.map(v => +v.toFixed(4)).join(' ') + ')';
+const lerp = (a, b, u) => a + (b - a) * u;
+const clamp = (u, a = 0, b = 1) => Math.min(b, Math.max(a, u));
+const easeOut = u => 1 - (1 - u) ** 3;
+const easeIn = u => u * u;
+const back = u => 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2;   // overshoots a little, then settles: a "puff"
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// her growth at answer nv of age i (a fraction while she is growing; a little past the ends for the overshoot)
+export function grow(i, nv) {
+  const G = GROW[i], last = G.rows.length - 1;
+  const x = clamp(nv - G.n0, -0.35, last + 0.35), k = clamp(Math.floor(x), 0, last - 1), u = x - k;
+  const a = G.rows[k], b = G.rows[k + 1], q = {};
+  KEYS.forEach((key, j) => { q[key] = a[j] + (b[j] - a[j]) * u; });
+  q.tint = clamp(q.tint, 0, 0.85);
+  return q;
+}
+
+// how high a point of her painting stands above the floor (cave px), at rest, for growth q (from grow()):
+// through her head's size, the taller/slimmer body stretch and her size. For the checks (her eye must climb
+// every answer and never drop at a swirl).
+export function heightAbove(rig, q, point, onHead = true) {
+  const f = rig.feet, P = rig.pivots;
+  const body = about(S(q.sx, q.sy), f);
+  const head = onHead ? mul(about(S(1 / q.sx, 1 / q.sy), P.headscale), about(S(q.hs), P.headscale)) : [1, 0, 0, 1, 0, 0];
+  const p = at(mul(body, head), point);
+  return (f[1] - p[1]) * q.size;
+}
+
+const EGG = mul(T(NEST - 128 * ES, FLOOR - 395 * ES), S(ES, ES));
+const EGG_MID = at(EGG, [128, 170]);
+export const EGG_TARGET = EGG_MID;
+// the puddle painted on the cave floor: where her feet (or a falling eggshell bit) make a splash, not dust
+const WET = [235, 615];
+const wet = x => x > WET[0] && x < WET[1];
+const MIR = [1, 0, 0, -1, 0, 2 * FLOOR];   // upside down about the floor line
+const PUDDLE = 'M240 762 L330 752 L600 754 L648 776 L604 803 L432 816 L330 840 L112 846 L100 816 L200 790 Z';
+const STAR = 'M0 -7 L1.8 -1.8 L7 0 L1.8 1.8 L0 7 L-1.8 1.8 L-7 0 L-1.8 -1.8 Z';
+const NS = 'http://www.w3.org/2000/svg';
+
+// ---- loading: the rigs (small JSON) and every part picture, fetched once per page and shared ----
+const cache = {};
+const loadImage = src => new Promise((ok, bad) => { const i = new Image(); i.onload = ok; i.onerror = () => bad(new Error(src)); i.src = src; });
+export function assetList(egg, rigs) {
+  const list = Object.keys(egg.parts).map(n => `egg/${n}.webp`);
+  rigs.forEach((r, i) => Object.keys(r.parts).forEach(n => {
+    if (n === 'glow') return;
+    const d = AGES[i].id;
+    list.push(`${d}/${n}.webp`, `${d}/${n}_deep.webp`);
+    if (n !== 'eye_shut') list.push(`${d}/${n}_glow.webp`);
+  }));
+  return list;
+}
+export function loadFrost(base, version = '') {
+  const key = base + '|' + version;
+  if (cache[key]) return cache[key];
+  const q = version ? `?v=${version}` : '';
+  const json = p => fetch(`${base}/${p}${q}`).then(r => { if (!r.ok) throw new Error(p); return r.json(); });
+  cache[key] = Promise.all([json('egg/egg.json'), ...AGES.map(A => json(`${A.id}/rig.json`))])
+    .then(js => {
+      const egg = js[0], rigs = js.slice(1);
+      return Promise.all(assetList(egg, rigs).map(s => loadImage(`${base}/${s}${q}`))).then(() => ({ egg, rigs }));
+    });
+  cache[key].catch(() => { delete cache[key]; });   // a failed load can be tried again
+  return cache[key];
+}
+
+let instances = 0;
+
+// svg: the <svg> to draw into (cave px). top: an optional second <svg> above the game's buttons, with the same
+// view, for the number that flies into her mouth. cave: the cave painting's URL. onAge(i): her age changed
+// (-1 egg, 0 baby .. 3 grown-up). onReady(): every picture is in.
+export function createFrostPuppet({ svg, top = null, base, version = '', cave, onAge, onReady }) {
+  const P = `fw${++instances}-`;
+  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const q = version ? `?v=${version}` : '';
+  const url = id => `url(#${P}${id})`;
+
+  let egg = null, rigs = [], ages = [], parts = {}, dead = false, raf = 0;
+  let vb = [0, 0, 1600, 900], covers = true;
+  let clock = 0, last = 0;
+  const timers = [], actions = [], sprites = [], jobs = [];
+  const after = (s, fn) => timers.push({ at: clock + s, fn });
+  const play = (dur, fn, done) => actions.push({ t0: clock, dur, fn, done });
+  const st = { n: 0, stage: 0, hatched: false, overlay: [0, 0, 0], inner: 0, age: -1, nv: 0, axOff: 0, glow: 0, nest: 1,
+    busy: false, nextBlink: 2, nextFlick: 4, nextSettle: 7, nextTwinkle: 1, lastB: 0 };
+  let pendingJump = 0;   // where to start once the pictures are in
+
+  function build() {
+    const defs = el('defs', {}, svg);
+    defs.innerHTML = `
+      <radialGradient id="${P}pool"><stop offset="0" stop-color="#9fe8ff" stop-opacity=".28"/><stop offset="1" stop-color="#9fe8ff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${P}puff"><stop offset="0" stop-color="#f2fcff" stop-opacity=".9"/><stop offset=".55" stop-color="#bdefff" stop-opacity=".35"/><stop offset="1" stop-color="#bdefff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${P}dust"><stop offset="0" stop-color="#aebdcc" stop-opacity=".75"/><stop offset=".6" stop-color="#7f93a8" stop-opacity=".3"/><stop offset="1" stop-color="#7f93a8" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${P}flash"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset=".4" stop-color="#c9f4ff" stop-opacity=".75"/><stop offset="1" stop-color="#8be9ff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${P}frost"><stop offset="0" stop-color="#ffffff" stop-opacity=".0"/><stop offset=".55" stop-color="#e8fbff" stop-opacity=".55"/><stop offset=".8" stop-color="#bdefff" stop-opacity=".35"/><stop offset="1" stop-color="#8be9ff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${P}shade"><stop offset="0" stop-color="#01060f" stop-opacity="1"/><stop offset="1" stop-color="#01060f" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${P}contact"><stop offset="0" stop-color="#01050c" stop-opacity="1"/><stop offset=".5" stop-color="#01050c" stop-opacity=".75"/><stop offset="1" stop-color="#01050c" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${P}fadeB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04070d" stop-opacity="0"/><stop offset="1" stop-color="#04070d" stop-opacity="1"/></linearGradient>
+      <linearGradient id="${P}fadeT" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#04070d" stop-opacity="0"/><stop offset="1" stop-color="#04070d" stop-opacity="1"/></linearGradient>
+      <linearGradient id="${P}fadeL" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#04070d" stop-opacity="0"/><stop offset="1" stop-color="#04070d" stop-opacity="1"/></linearGradient>
+      <linearGradient id="${P}fadeR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#04070d" stop-opacity="0"/><stop offset="1" stop-color="#04070d" stop-opacity="1"/></linearGradient>
+      <clipPath id="${P}puddle"><path d="${PUDDLE}"/></clipPath>
+      <linearGradient id="${P}maw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22123a"/><stop offset="1" stop-color="#8a3a62"/></linearGradient>`;
+    // past the edges of the painting (a tall phone shows more than the painting): the dark of the cave
+    el('rect', { x: -6000, y: -6000, width: 13600, height: 12900, fill: '#04070d' }, svg);
+    el('image', { href: cave, x: 0, y: 0, width: 1600, height: 900, preserveAspectRatio: 'xMidYMid slice' }, svg);
+    parts.edges = el('g', { display: 'none' }, svg);
+    el('rect', { x: -10, y: 812, width: 1620, height: 90, fill: url('fadeB') }, parts.edges);
+    el('rect', { x: -10, y: -2, width: 1620, height: 60, fill: url('fadeT') }, parts.edges);
+    el('rect', { x: -2, y: -10, width: 70, height: 920, fill: url('fadeL') }, parts.edges);
+    el('rect', { x: 1532, y: -10, width: 70, height: 920, fill: url('fadeR') }, parts.edges);
+    parts.pool = el('ellipse', { cx: NEST + 60, cy: FLOOR + 6, rx: 360, ry: 46, fill: url('pool') }, svg);
+    const img = (parent, dir, name, p, extra) => el('image', Object.assign({ href: `${base}/${dir}/${name}.webp${q}`, x: p.x, y: p.y, width: p.w, height: p.h }, extra || {}), parent);
+    const E = egg.parts;
+    // reflections in the puddle: the egg and her lower half (body + tail) drawn again upside down about the floor
+    // line, clipped to the water. Only what can show in the water is drawn, so it costs a few draws, not a copy of
+    // her (an SVG <use> of her live group halved the frame rate on Safari).
+    parts.reflect = el('g', { 'clip-path': url('puddle'), opacity: 0.3 }, svg);
+    parts.eggR = el('g', { transform: css(mul(MIR, EGG)) }, parts.reflect);
+    img(parts.eggR, 'egg', 'pile_back', E.pile_back);
+    parts.shellR = el('g', {}, parts.eggR);
+    img(parts.shellR, 'egg', 'shell', E.shell);
+    img(parts.eggR, 'egg', 'pile_front', E.pile_front);
+    // shadows: the moonlight comes in from the cave mouth on the right, so they fall to the left
+    parts.eggCast = el('ellipse', { cx: NEST - 70, cy: FLOOR + 8, rx: 150, ry: 15, fill: url('shade'), opacity: 0 }, svg);
+    parts.eggShade = el('ellipse', { cx: NEST + 8, cy: FLOOR + 4, rx: 112, ry: 13, fill: url('contact'), opacity: 0 }, svg);
+    parts.cast = el('ellipse', { cx: NEST, cy: FLOOR + 8, rx: 160, ry: 14, fill: url('shade'), opacity: 0 }, svg);
+    parts.shadow = el('ellipse', { cx: NEST, cy: FLOOR + 5, rx: 160, ry: 16, fill: url('contact'), opacity: 0 }, svg);
+    parts.floorFx = el('g', {}, svg);   // ripples, on the water under her
+
+    parts.world = el('g', {}, svg);
+    parts.eggG = el('g', { transform: css(EGG) }, parts.world);
+    img(parts.eggG, 'egg', 'pile_back', E.pile_back);
+    parts.shell = el('g', {}, parts.eggG);
+    img(parts.shell, 'egg', 'shell', E.shell);
+    parts.inner = img(parts.shell, 'egg', 'inner', E.inner);
+    parts.o = [1, 2, 3].map(k => img(parts.shell, 'egg', 'o' + k, E['o' + k]));
+    img(parts.eggG, 'egg', 'pile_front', E.pile_front);
+
+    // each age: the same puppet, cut from its own painting; every part has a deeper-blue twin and a white glow twin
+    const dragons = el('g', {}, parts.world);
+    ages = rigs.map((rig, i) => {
+      const dir = AGES[i].id, K2 = rig.parts, GB = rig.glow_boxes, g = { deep: [], glows: [] };
+      const dual = (parent, name) => {
+        img(parent, dir, name, K2[name]);
+        g.deep.push(img(parent, dir, name + '_deep', K2[name], { opacity: 0, display: 'none' }));
+        if (name !== 'eye_shut') g.glows.push(img(parent, dir, name + '_glow', GB[name], { opacity: 0, display: 'none' }));
+      };
+      g.root = el('g', { display: 'none' }, dragons);
+      g.rRoot = el('g', { display: 'none' }, parts.reflect);
+      g.rBody = el('g', {}, g.rRoot); img(g.rBody, dir, 'base', K2.base);
+      g.rTail = el('g', {}, g.rBody); img(g.rTail, dir, 'tail', K2.tail);
+      g.body = el('g', {}, g.root);
+      if (K2.farwing) { g.far = el('g', {}, g.body); dual(g.far, 'farwing'); }
+      g.wing = el('g', {}, g.body); dual(g.wing, 'wing'); g.sparkWing = el('g', {}, g.wing);
+      dual(g.body, 'base'); g.sparkBase = el('g', {}, g.body);
+      g.tail = el('g', {}, g.body); dual(g.tail, 'tail');
+      g.head = el('g', {}, g.body);
+      g.maw = el('path', { fill: url('maw') }, g.head);
+      dual(g.head, 'head');
+      if (rig.fangs) el('path', { d: rig.fangs, fill: '#f4fbff', stroke: '#9fc6dc', 'stroke-width': 1 }, g.head);
+      g.jaw = el('g', {}, g.head); dual(g.jaw, 'jaw');
+      g.eye = el('g', { opacity: 0 }, g.head); dual(g.eye, 'eye_shut');
+      g.antler = el('g', {}, g.head); dual(g.antler, 'antler');
+      g.sparkHead = el('g', {}, g.head);
+      return g;
+    });
+
+    parts.shards = el('g', { transform: css(EGG) }, svg);
+    parts.pieces = egg.pieces.map(p => {
+      const g = el('g', { display: 'none' }, parts.shards);
+      img(g, 'egg', p.id, E[p.id]);
+      return { g, cx: p.cx, cy: p.cy };
+    });
+    parts.fx = el('g', {}, svg);
+
+    // the number she eats flies ABOVE the game's buttons when there is a top layer (so it never passes behind them)
+    if (top) {
+      const tdefs = el('defs', {}, top);
+      tdefs.innerHTML = `
+        <radialGradient id="${P}ball" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#e1f5fe"/><stop offset="1" stop-color="#4fc3f7"/></radialGradient>
+        <radialGradient id="${P}halo"><stop offset="0" stop-color="#8be9ff" stop-opacity=".55"/><stop offset="1" stop-color="#8be9ff" stop-opacity="0"/></radialGradient>`;
+      parts.topFx = el('g', {}, top);
+    } else {
+      const ndefs = el('defs', {}, svg);
+      ndefs.innerHTML = `
+        <radialGradient id="${P}ball" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#e1f5fe"/><stop offset="1" stop-color="#4fc3f7"/></radialGradient>
+        <radialGradient id="${P}halo"><stop offset="0" stop-color="#8be9ff" stop-opacity=".55"/><stop offset="1" stop-color="#8be9ff" stop-opacity="0"/></radialGradient>`;
+      parts.topFx = parts.fx;
+    }
+  }
+
+  function idle(t) {
+    const A = AGES[Math.max(0, st.age)], b = Math.sin(2 * Math.PI * t / A.breath);
+    return {
+      b,
+      wing: -2.5 * (0.5 + 0.5 * b) * calm,
+      head: 1.1 * Math.sin(2 * Math.PI * t / (A.breath * 1.27) + 0.7) * calm,
+      headDY: 2 * Math.sin(2 * Math.PI * t / (A.breath * 1.27) + 2.1) * calm,
+      jaw: 0, tail: 1.2 * Math.sin(2 * Math.PI * t / 2.9) * calm, eye: 0,
+      sx: 1 - 0.004 * b * calm, sy: 1 + 0.012 * b * calm, pop: 1, hop: 0, alpha: 1, eggRot: 0,
+    };
+  }
+
+  function pose() {
+    const p = idle(clock);
+    if (st.stage > 0 && !st.hatched) {
+      const amp = [0, 1.0, 2.0, 2.6][st.stage] * calm, per = [1, 1.9, 1.15, 0.6][st.stage];
+      p.eggRot = amp * Math.sin(2 * Math.PI * clock / per);
+    }
+    if (!st.hatched) p.alpha = 0;
+    for (let i = actions.length - 1; i >= 0; i--) {
+      const a = actions[i], u = clamp((clock - a.t0) / a.dur);
+      a.fn(u, p);
+      if (u >= 1) { actions.splice(i, 1); a.done && a.done(); }
+    }
+    return p;
+  }
+
+  // where she stands and how big she is, at answer nv of an age
+  const sizeOf = (i, nv) => grow(i, nv).size;
+  function anchorOf(i, nv) {
+    const r = rigs[i];
+    return Math.max(NEST, TAIL_ROOM + (r.bbox[2] - r.feet[0]) * sizeOf(i, nv));   // keep her tail on screen as she grows
+  }
+  const feetX = () => anchorOf(st.age, st.nv) + st.axOff;
+
+  const M = { root: null, body: null, head: null };
+  function render(p) {
+    parts.shell.setAttribute('transform', `rotate(${p.eggRot.toFixed(3)} 128 336)`);
+    parts.shellR.setAttribute('transform', `rotate(${p.eggRot.toFixed(3)} 128 336)`);
+    parts.eggR.setAttribute('opacity', st.nest.toFixed(3));
+    const pulse = 0.84 + 0.16 * Math.sin(2 * Math.PI * clock / 1.4);
+    parts.o.forEach((o, k) => o.setAttribute('opacity', (st.overlay[k] * (k === 2 ? 1 : pulse)).toFixed(3)));
+    parts.inner.setAttribute('opacity', (st.inner * pulse).toFixed(3));
+    parts.eggG.setAttribute('opacity', st.nest.toFixed(3));
+    parts.eggShade.setAttribute('opacity', (0.8 * st.nest).toFixed(3));
+    parts.eggCast.setAttribute('opacity', (0.5 * st.nest).toFixed(3));
+    if (st.age < 0) { parts.shadow.setAttribute('opacity', 0); parts.cast.setAttribute('opacity', 0); return; }
+
+    const i = st.age, r = rigs[i], g = ages[i], q2 = grow(i, st.nv);
+    const ks = q2.size * p.pop, ax = anchorOf(i, st.nv) + st.axOff, f = r.feet;
+    const root = mul(T(ax, FLOOR - p.hop), mul(S(-ks, ks), T(-f[0], -f[1])));   // mirrored: she faces the cave mouth
+    g.root.setAttribute('opacity', p.alpha.toFixed(3));
+    g.root.setAttribute('transform', css(root));
+    // taller and slimmer: the body stretches about her feet; her head and wings keep their own shape
+    const body = about(S(p.sx * q2.sx, p.sy * q2.sy), f);
+    g.body.setAttribute('transform', css(body));
+    const Pv = r.pivots, un = c => about(S(1 / q2.sx, 1 / q2.sy), c);
+    if (g.far) g.far.setAttribute('transform', css(mul(un(Pv.farwing), about(mul(R(p.wing * 0.6), S(q2.ws)), Pv.farwing))));
+    g.wing.setAttribute('transform', css(mul(un(Pv.wing), about(mul(R(p.wing), S(q2.ws)), Pv.wing))));
+    const tail = css(about(mul(R(p.tail), S(q2.ts)), Pv.tail));
+    g.tail.setAttribute('transform', tail);
+    g.rRoot.setAttribute('transform', css(mul(MIR, root))); g.rRoot.setAttribute('opacity', p.alpha.toFixed(3));
+    g.rBody.setAttribute('transform', css(body)); g.rTail.setAttribute('transform', tail);
+    const head = mul(un(Pv.headscale), mul(T(0, p.headDY), mul(about(R(p.head), Pv.head), about(S(q2.hs), Pv.headscale))));
+    g.head.setAttribute('transform', css(head));
+    const jaw = about(R(p.jaw), Pv.jaw);
+    g.jaw.setAttribute('transform', css(jaw));
+    g.antler.setAttribute('transform', css(about(S(q2.as), Pv.antler)));
+    g.eye.setAttribute('opacity', p.eye.toFixed(3));
+    // the deeper-blue twins and the white glow twins are only drawn while they show (they cost a draw each)
+    const tint = q2.tint.toFixed(3), glow = st.glow.toFixed(3);
+    if (tint !== g.tint) {
+      for (const d of g.deep) { d.setAttribute('opacity', tint); d.setAttribute('display', +tint > 0 ? 'inline' : 'none'); }
+      g.tint = tint;
+    }
+    if (glow !== g.glowAt) {
+      for (const d of g.glows) { d.setAttribute('opacity', glow); d.setAttribute('display', +glow > 0 ? 'inline' : 'none'); }
+      g.glowAt = glow;
+    }
+    // the inside of the mouth: between the upper lip line and the jaw's (rotated) top edge
+    const line = r.mouth_line, low = line.map(c => at(jaw, c)).reverse();
+    const a = line[0], b = low[low.length - 1], gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const lips = [(a[0] + b[0]) / 2 + 0.45 * gap, (a[1] + b[1]) / 2];
+    g.maw.setAttribute('d', p.jaw < -0.3 ? 'M' + line.concat(low, [lips]).map(c => c[0].toFixed(1) + ' ' + c[1].toFixed(1)).join(' L') + ' Z' : '');
+    M.root = root; M.body = mul(root, body); M.head = mul(M.body, head);
+    // her shadows: a dark one where her feet touch, and a long soft one cast away from the moonlight.
+    // When she hops up they shrink, fade, and the cast one slides further from her.
+    const w = (r.bbox[2] - r.bbox[0]) * ks, up = clamp(1 - p.hop / 150, 0.35, 1), al = p.alpha * Math.min(1, p.pop);
+    parts.shadow.setAttribute('cx', (ax - 0.1 * w).toFixed(1));
+    parts.shadow.setAttribute('rx', (0.26 * w * (0.6 + 0.4 * up)).toFixed(1));
+    parts.shadow.setAttribute('ry', ((0.04 * w + 4) * (0.6 + 0.4 * up)).toFixed(1));
+    parts.shadow.setAttribute('opacity', (0.85 * al * up).toFixed(3));
+    parts.cast.setAttribute('cx', (ax - 0.45 * w - 0.5 * p.hop).toFixed(1));
+    parts.cast.setAttribute('cy', (FLOOR + 10).toFixed(1));
+    parts.cast.setAttribute('rx', (0.5 * w).toFixed(1));
+    parts.cast.setAttribute('ry', (0.06 * w + 6).toFixed(1));
+    parts.cast.setAttribute('opacity', (0.5 * al * up).toFixed(3));
+  }
+
+  function setAge(i, nv) {
+    ages.forEach((g, k) => { const d = k === i ? 'inline' : 'none'; g.root.setAttribute('display', d); g.rRoot.setAttribute('display', d); });
+    const changed = st.age !== i;
+    st.age = i; st.nv = nv;
+    if (changed && onAge) onAge(i);
+  }
+  // the middle of her body and her height, in cave space (for the swirl and the sparkles)
+  function heart(i = st.age, nv = st.nv) {
+    const r = rigs[i], ks = sizeOf(i, nv), cx = (r.bbox[0] + r.bbox[2]) / 2, cy = (r.bbox[1] + r.bbox[3]) / 2 + 60;
+    return [anchorOf(i, nv) + st.axOff + (r.feet[0] - cx) * ks, FLOOR - (r.feet[1] - cy) * ks];
+  }
+  function height() { const r = rigs[st.age]; return (r.bbox[3] - r.bbox[1]) * sizeOf(st.age, st.nv); }
+  const sizeK = () => Math.sqrt(sizeOf(st.age, st.nv) / 0.34);   // effects scale with her
+
+  // ---- little effects drawn in cave space (or inside one of her parts, so they ride with it) ----
+  function spawn(node, life, step, parent) { sprites.push({ node, t0: clock, life, step }); (parent || parts.fx).appendChild(node); }
+  function tickSprites() {
+    for (let i = sprites.length - 1; i >= 0; i--) {
+      const s = sprites[i], u = (clock - s.t0) / s.life;
+      if (u >= 1) { s.node.remove(); sprites.splice(i, 1); if (s.done) s.done(); continue; }
+      s.step(u, s.node);
+    }
+  }
+  function mist(n = 3, big = 1) {
+    if (st.age < 0 || !M.head) return;
+    const [x, y] = at(M.head, rigs[st.age].marks.snout);
+    const k = sizeK();
+    for (let i = 0; i < n; i++) after(i * 0.14, () => {
+      const c = el('circle', { cx: x, cy: y, r: 4, fill: url('puff') });
+      const vx = rand(26, 46) * k * big, vy = rand(-16, -6) * k, r1 = rand(18, 30) * k * big;
+      spawn(c, 1.7, (u, nd) => {
+        nd.setAttribute('cx', (x + vx * u * 1.7).toFixed(1));
+        nd.setAttribute('cy', (y + vy * u * 1.7).toFixed(1));
+        nd.setAttribute('r', lerp(4, r1, easeOut(u)).toFixed(1));
+        nd.setAttribute('opacity', (0.5 * (1 - u) * Math.min(1, u * 6)).toFixed(3));
+      });
+    });
+  }
+  function sparkle(x, y, n, speed, life) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rand(-0.3, 0.3), v = speed * rand(0.6, 1.2), s0 = rand(0.6, 1.3), spin = rand(-200, 200);
+      const s = el('path', { d: STAR, fill: '#e9fbff' });
+      spawn(s, life, (u, nd) => {
+        const d = v * easeOut(u);
+        nd.setAttribute('transform', `translate(${(x + Math.cos(a) * d).toFixed(1)} ${(y + Math.sin(a) * d + 30 * u * u).toFixed(1)}) rotate(${(spin * u).toFixed(1)}) scale(${(s0 * (1 - u * 0.6)).toFixed(3)})`);
+        nd.setAttribute('opacity', (1 - u).toFixed(3));
+      });
+    }
+  }
+  // a glint on her scales; more of them the further through the round she is
+  function twinkle() {
+    if (st.age < 0 || !st.hatched) return;
+    const r = rigs[st.age], g = ages[st.age];
+    const where = Math.random() < 0.6 ? 'base' : Math.random() < 0.6 ? 'wing' : 'head';
+    const pts = r.spark[where]; if (!pts || !pts.length) return;
+    const [x, y] = pts[Math.floor(Math.random() * pts.length)];
+    const sz = 9 / AGES[st.age].ks, spin = rand(-90, 90);
+    const s = el('path', { d: STAR, fill: '#ffffff' });
+    spawn(s, 0.9, (u, nd) => {
+      const k = Math.sin(Math.PI * u);
+      nd.setAttribute('transform', `translate(${x} ${y}) rotate(${(spin * u).toFixed(1)}) scale(${(sz / 7 * k).toFixed(3)})`);
+      nd.setAttribute('opacity', (0.95 * k).toFixed(3));
+    }, where === 'base' ? g.sparkBase : where === 'wing' ? g.sparkWing : g.sparkHead);
+  }
+
+  // ---- the floor: ripples and splashes in the puddle, dust on the rock ----
+  function ripples(x, y, k, n = 3, r0 = 8) {
+    for (let j = 0; j < n; j++) after(j * 0.16, () => {
+      const e = el('ellipse', { cx: x, cy: y + 2, rx: r0, ry: r0 * 0.17, fill: 'none', stroke: '#cdf3ff', 'stroke-width': 2 });
+      const r1 = r0 + rand(70, 100) * k * (1 - j * 0.15);
+      spawn(e, 1.3, (u, nd) => {
+        const rx = lerp(r0, r1, easeOut(u));
+        nd.setAttribute('rx', rx.toFixed(1)); nd.setAttribute('ry', (rx * 0.17).toFixed(1));
+        nd.setAttribute('stroke-width', (2.2 * (1 - u) + 0.4).toFixed(2));
+        nd.setAttribute('opacity', (0.7 * (1 - u)).toFixed(3));
+      }, parts.floorFx);
+    });
+  }
+  function droplets(x, y, k, n) {
+    for (let j = 0; j < n; j++) {
+      const vx = (Math.random() < 0.5 ? -1 : 1) * rand(30, 150) * k, vy = -rand(140, 290) * Math.sqrt(k), r0 = rand(1.6, 3.4) * Math.sqrt(k);
+      const life = -2 * vy / 900, x1 = x + vx * life;   // up and back down to the water
+      const c = el('circle', { cx: x, cy: y, r: r0, fill: '#dff7ff' });
+      spawn(c, life, (u, nd) => {
+        const t = u * life;
+        nd.setAttribute('cx', (x + vx * t).toFixed(1)); nd.setAttribute('cy', (y + vy * t + 450 * t * t).toFixed(1));
+        nd.setAttribute('opacity', (0.9 * (1 - 0.5 * u)).toFixed(3));
+      });
+      sprites[sprites.length - 1].done = () => { if (wet(x1)) ripples(x1, y + rand(-2, 6), 0.12, 1, 2); };
+    }
+  }
+  function dust(x, y, k, n) {
+    for (let j = 0; j < n; j++) {
+      const dir = j % 2 ? 1 : -1, vx = dir * rand(25, 80) * k, rise = rand(8, 26) * k, r1 = rand(14, 30) * k;
+      const c = el('circle', { cx: x, cy: y, r: 3, fill: url('dust') });
+      spawn(c, rand(0.8, 1.2), (u, nd) => {
+        nd.setAttribute('cx', (x + vx * easeOut(u)).toFixed(1)); nd.setAttribute('cy', (y - 4 - rise * easeOut(u)).toFixed(1));
+        nd.setAttribute('r', lerp(4, r1, easeOut(u)).toFixed(1)); nd.setAttribute('opacity', (0.55 * (1 - u) * Math.min(1, u * 8)).toFixed(3));
+      });
+    }
+  }
+  // something lands on the floor at x: a splash in the puddle, a puff of dust on the rock (power 0..1.2)
+  function touch(x, k, power) {
+    if (wet(x)) { ripples(x, FLOOR, k * power, power > 0.5 ? 3 : 1); if (power > 0.5) droplets(x, FLOOR, k * power, Math.round(5 + 7 * power)); }
+    else if (power > 0.3) dust(x, FLOOR, k * power, Math.round(3 + 5 * power));
+  }
+  // she lands: one splash (or dust) under each back foot
+  function land(power = 1) {
+    if (st.age < 0) return;
+    const x = feetX(), k = sizeK(), w = (rigs[st.age].bbox[2] - rigs[st.age].bbox[0]) * sizeOf(st.age, st.nv);
+    if (power > 0.5) { touch(x - 0.07 * w, k, power * 0.8); touch(x + 0.06 * w, k, power * 0.8); }
+    else touch(x, k, power);
+  }
+
+  // ---- the egg: three right answers ----
+  function crack(k) {
+    st.stage = k;
+    const target = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]][k], innerT = [0, 0.2, 0.42, 0.8][k];
+    const from = st.overlay.slice(), innerFrom = st.inner;
+    play(k === 3 ? 0.25 : 0.6, u => { st.overlay = from.map((v, i) => lerp(v, target[i], u)); st.inner = lerp(innerFrom, innerT, u); });
+    const amp = [0, 4, 6, 7][k] * calm, dur = k === 3 ? 0.6 : 0.7;
+    play(dur, (u, p) => { p.eggRot += amp * Math.exp(-3 * u) * Math.sin(u * dur * 2 * Math.PI * 7); });
+    sparkle(EGG_MID[0], EGG_MID[1] - 150, 6 + k * 3, 120, 0.8);
+    after(0.12, () => ripples(NEST + 8, FLOOR + 3, 0.5 + 0.15 * k, 2, 112));   // the rocking egg ripples the water
+  }
+
+  function hatch() {
+    crack(3);
+    after(0.6, burst);
+  }
+
+  function burst() {
+    st.hatched = true;
+    setAge(0, 3);
+    parts.shell.setAttribute('display', 'none');
+    const [cx, cy] = [128, 200];
+    parts.pieces.forEach(p2 => {
+      const dx = p2.cx - cx, dy = p2.cy - cy, len = Math.hypot(dx, dy) || 1;
+      const low = p2.cy > 270;
+      const speed = (low ? rand(80, 150) : rand(260, 460)) * calm;
+      // each bit lands on the floor a little nearer or further from us, then splashes (or puffs dust) and fades
+      p2.s = { x: 0, y: 0, vx: dx / len * speed, vy: dy / len * speed - (low ? 60 : 240) * calm, r: 0, vr: rand(-420, 420) * calm, t0: clock, low, floor: FLOOR + rand(-4, 24) };
+      p2.g.removeAttribute('display');
+      p2.g.setAttribute('opacity', 1);
+    });
+    const fl = el('circle', { cx: EGG_MID[0], cy: EGG_MID[1], r: 20, fill: url('flash') });
+    spawn(fl, 0.5, (u, n) => { n.setAttribute('r', lerp(30, 300, easeOut(u)).toFixed(1)); n.setAttribute('opacity', (1 - u).toFixed(3)); });
+    snowRing(EGG_MID[0], EGG_MID[1], 26, 60, 260, 1.3);
+    sparkle(EGG_MID[0], EGG_MID[1], 14, 230, 1.0);
+    play(0.8, (u, p) => {
+      const s = u < 0.45 ? lerp(0.3, 1.08, easeOut(u / 0.45)) : u < 0.7 ? lerp(1.08, 0.97, (u - 0.45) / 0.25) : lerp(0.97, 1, (u - 0.7) / 0.3);
+      p.pop = s;
+      p.hop = 30 * Math.sin(Math.PI * clamp(u / 0.62)) * calm;
+      const ld = Math.max(0, 1 - Math.abs(u - 0.68) / 0.14);
+      p.sy *= 1 - 0.06 * ld; p.sx *= 1 + 0.04 * ld;
+      p.alpha = clamp(u / 0.12);
+    });
+    after(0.5, () => land(1.1));
+    after(1.0, () => blink(0.16));
+    after(1.3, () => blink(0.16));
+    after(1.7, () => mist());
+    st.nextBlink = clock + 4; st.nextFlick = clock + 3; st.nextSettle = clock + 6;
+  }
+
+  function snowRing(x, y, n, r0, grw, life) {
+    for (let i = 0; i < n; i++) {
+      const a0 = rand(0, Math.PI * 2), w = rand(3, 5.5), ra = r0 * rand(0.4, 1), gr = grw * rand(0.7, 1.1), rise = rand(40, 110), sz = rand(2.5, 6);
+      const c = el('circle', { r: sz, fill: '#e6faff' });
+      spawn(c, life, (u, nd) => {
+        const a = a0 + w * u * life, rr = ra + gr * easeOut(u);
+        nd.setAttribute('cx', (x + Math.cos(a) * rr).toFixed(1));
+        nd.setAttribute('cy', (y + Math.sin(a) * rr * 0.55 - rise * u).toFixed(1));
+        nd.setAttribute('opacity', (0.95 * (1 - u)).toFixed(3));
+      });
+    }
+  }
+
+  function tickShards(dt) {
+    if (!st.hatched) return;
+    for (const p2 of parts.pieces) {
+      const s = p2.s; if (!s || s.done) continue;
+      if (!s.landed) {
+        s.vy += 1500 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.r += s.vr * dt;
+        const X = EGG[4] + (p2.cx + s.x) * ES, Y = EGG[5] + (p2.cy + s.y) * ES;
+        if (s.vy > 0 && Y >= s.floor) { s.landed = clock; touch(X, 0.45, s.low ? 0.45 : 0.7); }
+      }
+      const fade = s.landed ? clamp(1 - (clock - s.landed) / 0.45) : clamp(1 - (clock - s.t0 - 2) / 0.4);
+      p2.g.setAttribute('opacity', fade.toFixed(3));
+      p2.g.setAttribute('transform', css(mul(T(s.x, s.y), about(R(s.r), [p2.cx, p2.cy]))));
+      if (fade <= 0) { s.done = true; p2.g.setAttribute('display', 'none'); }
+    }
+  }
+
+  // ---- her moves ----
+  function blink(d) { play(d, (u, p) => { p.eye = Math.max(p.eye, clamp(Math.min(u, 1 - u) * 8)); }); }
+  function flap(times = 2, amp = 22) {
+    play(0.55 * times, (u, p) => { p.wing += -amp * calm * (0.5 - 0.5 * Math.cos(2 * Math.PI * times * u)) * (1 - 0.25 * u); });
+  }
+  function flick() { play(1.4, (u, p) => { p.tail += 9 * calm * Math.exp(-3.5 * u) * Math.sin(u * 2 * Math.PI * 1.6); }); }
+  function settle() { play(0.9, (u, p) => { p.wing += -10 * calm * Math.sin(Math.PI * u) ** 2; }); }
+
+  // the number she eats: it leaves the game's answer bubble (from, cave px) and flies into her mouth, which it
+  // follows every frame (her head moves); r0 = the bubble's radius in cave px. Returns the flight time.
+  const FLY = 0.8;
+  function flyNumber(label, from, target, r0) {
+    const g = el('g', {});
+    el('circle', { r: r0 * 1.35, fill: url('halo') }, g);
+    el('circle', { r: r0, fill: url('ball') }, g);
+    const tx = el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': r0 * (String(label).length >= 3 ? 0.8 : 1.05), 'font-weight': 900,
+      'font-family': 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif', fill: '#ffffff', stroke: '#0b2a4a', 'stroke-width': r0 * 0.09,
+      'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g);
+    tx.textContent = label;
+    const start = from || [vb[0] + vb[2] + 70, 300];
+    spawn(g, FLY + 0.12, (u, node) => {
+      const tt = u * (FLY + 0.12), v = clamp(tt / FLY), end = target();
+      const dist = Math.hypot(end[0] - start[0], end[1] - start[1]);
+      const ctrl = [(start[0] + end[0]) / 2, Math.min(start[1], end[1]) - 0.22 * dist];   // a little toss, up and over
+      const x = (1 - v) ** 2 * start[0] + 2 * (1 - v) * v * ctrl[0] + v * v * end[0];
+      const y = (1 - v) ** 2 * start[1] + 2 * (1 - v) * v * ctrl[1] + v * v * end[1];
+      const s = tt < FLY ? lerp(1, 0.32, easeIn(v)) : lerp(0.32, 0, clamp((tt - FLY) / 0.1));
+      node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(3)})`);
+    }, parts.topFx);
+    return FLY;
+  }
+  const mouthAt = () => (st.age >= 0 && M.head ? at(M.head, rigs[st.age].marks.mouth) : EGG_MID);
+
+  function chomp(label, from, r0) {
+    const J = AGES[st.age].jaw, mouth = rigs[st.age].marks.mouth;
+    flyNumber(label, from, mouthAt, r0);
+    play(1.5, (u, p) => {
+      const t = u * 1.5;
+      let jaw = 0, head = 0;
+      if (t < 0.36) { jaw = 0; head = 0; }
+      else if (t < 0.62) { const v = easeOut((t - 0.36) / 0.26); jaw = J * v; head = 5 * v; }
+      else if (t < 0.8) { jaw = J + 0.8 * Math.sin(t * 60); head = 5; }
+      else if (t < 0.88) { const v = (t - 0.8) / 0.08; jaw = lerp(J, 1.5, v); head = lerp(5, -3, v); }
+      else { const v = clamp((t - 0.88) / 0.42); jaw = 1.5 * (1 - v); head = -3 * Math.exp(-4 * v) * Math.cos(v * 8); }
+      p.jaw += jaw; p.head += head * calm;
+      if (t > 0.8 && t < 1.1) p.eye = Math.max(p.eye, clamp(Math.min(t - 0.8, 1.1 - t) * 20));
+      if (t > 0.8 && t < 1.15) { const k = Math.sin(Math.PI * (t - 0.8) / 0.35); p.sy *= 1 - 0.035 * k * calm; p.sx *= 1 + 0.02 * k * calm; }
+    });
+    after(0.8, () => { const m = at(M.head, mouth); sparkle(m[0], m[1], 10, 70, 0.6); });
+    after(0.9, () => land(0.3));   // the gulp: her feet shift in the water
+    after(1.05, () => flap(2));
+  }
+
+  // she grows a little: a happy hop while every part eases to the next answer's size (with a small overshoot)
+  function growTo(n1) {
+    const n0 = st.nv;
+    play(0.8, u => { st.nv = lerp(n0, n1, back(u)); }, () => { st.nv = n1; });
+    play(0.6, (u, p) => {
+      p.hop += 26 * Math.sin(Math.PI * clamp(u / 0.8)) * calm;
+      p.pop *= 1 + 0.045 * Math.sin(Math.PI * clamp(u / 0.75)) * calm;
+      const ld = Math.max(0, 1 - Math.abs(u - 0.82) / 0.14);
+      p.sy *= 1 - 0.05 * ld; p.sx *= 1 + 0.035 * ld;
+    });
+    after(0.48, () => land(1));
+    after(0.3, () => { const [x, y] = heart(); sparkle(x, y - height() * 0.1, 12, height() * 0.55, 0.9); });
+    after(0.9, () => mist());
+  }
+
+  // the frost swirl: snow wraps around her, she grows to this answer while she glows white, and comes out as the
+  // next age at exactly the same size
+  function swirl(ni, n) {
+    const [x, y] = heart(), h = height();
+    for (let i = 0; i < 120; i++) {
+      const a0 = rand(0, Math.PI * 2), w = rand(5, 8) * (Math.random() < 0.5 ? 1 : 1.15), r0 = h * rand(0.45, 0.8), sz = rand(3, 8), rise = rand(-0.3, 0.35) * h, life = 2.1;
+      const c = Math.random() < 0.25 ? el('path', { d: STAR, fill: '#f4fdff' }) : el('circle', { r: sz, fill: '#e6faff' });
+      spawn(c, life, (u, nd) => {
+        const t = u * life;
+        const rr = t < 0.95 ? lerp(r0, r0 * 0.42, easeIn(t / 0.95)) : lerp(r0 * 0.42, r0 * 2.1, easeOut((t - 0.95) / 1.15));
+        const a = a0 + w * t + 3 * easeIn(clamp(t / 0.95));
+        const yy = y + Math.sin(a) * rr * 0.5 + rise * Math.sin(Math.PI * u) - 0.15 * h * u;
+        const op = t < 0.25 ? t / 0.25 : t < 0.95 ? 1 : 1 - (t - 0.95) / 1.15;
+        if (c.tagName === 'path') nd.setAttribute('transform', `translate(${(x + Math.cos(a) * rr).toFixed(1)} ${yy.toFixed(1)}) rotate(${(a * 60).toFixed(0)}) scale(${(sz / 5).toFixed(2)})`);
+        else { nd.setAttribute('cx', (x + Math.cos(a) * rr).toFixed(1)); nd.setAttribute('cy', yy.toFixed(1)); }
+        nd.setAttribute('opacity', (0.95 * clamp(op)).toFixed(3));
+      });
+    }
+    const n0 = st.nv;
+    play(0.95, u => { st.glow = easeIn(u); st.nv = lerp(n0, n, easeOut(u)); });
+    play(0.95, (u, p) => { p.wing += -6 * Math.sin(Math.PI * u) * calm; p.head += 3 * Math.sin(Math.PI * u) * calm; });
+    after(0.95, () => {
+      const first = st.age === 0, ax0 = anchorOf(st.age, n);
+      setAge(ni, n); st.glow = 1;
+      // if the new painting stands a little further along, she slides there gently under the flash
+      const off = ax0 - anchorOf(ni, n); st.axOff = off;
+      play(0.8, u => { st.axOff = off * (1 - easeOut(u)); });
+      const [fx, fy] = heart(), H = height();
+      const fl = el('circle', { cx: fx, cy: fy, r: 20, fill: url('flash') });
+      spawn(fl, 0.6, (u, nd) => { nd.setAttribute('r', lerp(40, H * 0.95, easeOut(u)).toFixed(1)); nd.setAttribute('opacity', (1 - u).toFixed(3)); });
+      const ring = el('ellipse', { cx: anchorOf(ni, n) - 0.2 * H, cy: FLOOR + 4, rx: 30, ry: 6, fill: url('frost') });
+      spawn(ring, 1.1, (u, nd) => { nd.setAttribute('rx', lerp(60, H * 1.0, easeOut(u)).toFixed(1)); nd.setAttribute('ry', lerp(10, H * 0.13, easeOut(u)).toFixed(1)); nd.setAttribute('opacity', (0.95 * (1 - u)).toFixed(3)); });
+      sparkle(fx, fy, 18, H * 0.75, 1.1);
+      land(0.9);
+      if (first) {   // the snowy nest blows away with her first swirl
+        play(0.7, u => { st.nest = 1 - easeOut(u); });
+        snowRing(NEST, FLOOR - 40, 22, 30, 200, 1.1);
+      }
+      play(0.9, u => { st.glow = 1 - easeOut(u); });
+      play(0.75, (u, p) => { p.pop *= u < 0.4 ? lerp(0.9, 1.05, easeOut(u / 0.4)) : lerp(1.05, 1, (u - 0.4) / 0.6); });
+      after(0.85, roar);
+    });
+  }
+
+  function roar() {
+    if (st.age < 0) return;
+    const J = AGES[st.age].jaw * 1.15;
+    play(1.0, (u, p) => {
+      const t = u * 1.0, open = t < 0.15 ? easeOut(t / 0.15) : t < 0.7 ? 1 : 1 - easeOut((t - 0.7) / 0.3);
+      p.jaw += J * open; p.head += 6 * open * calm; p.headDY -= 4 * open;
+    });
+    flap(3, 26);
+    after(0.15, () => mist(6, 1.6));
+    after(0.2, () => { if (M.head) { const m = at(M.head, rigs[st.age].marks.snout); sparkle(m[0], m[1], 12, 110, 0.8); } });
+    after(0.5, () => blink(0.18));
+  }
+
+  function celebrate() {
+    after(0.2, roar);
+    after(0.4, () => { const [x, y] = heart(); sparkle(x, y, 24, height() * 0.8, 1.3); snowRing(x, y, 30, 60, height() * 0.7, 1.4); });
+  }
+
+  // ---- right answers: each job eats one number, then she grows to answer n (n can jump by 2 with a power boost) ----
+  function busyFor(s) {
+    st.busy = true;
+    after(s, () => { st.busy = false; pump(); });
+  }
+  function pump() {
+    if (st.busy || !jobs.length || !rigs.length || dead) return;
+    run(jobs.shift());
+  }
+  function run({ n, label, from, r0 }) {
+    const prev = st.n;
+    if (n <= prev) {   // nothing new to grow into (the round is over): she still eats it
+      if (st.hatched) { chomp(label, from, r0); busyFor(1.6); }
+      return;
+    }
+    st.n = n;
+    if (!st.hatched) {
+      // into the egg: it cracks where the number lands, and the third one hatches her
+      flyNumber(label, from, () => EGG_MID, r0);
+      if (n < 3) { after(FLY, () => crack(n)); busyFor(FLY + 0.4); return; }
+      after(FLY, hatch);
+      busyFor(FLY + 2.0 + (n > 3 ? grows(3, n, FLY + 2.0) : 0));
+      return;
+    }
+    chomp(label, from, r0);
+    busyFor(GULP + grows(prev, n, GULP));
+  }
+  const GULP = 1.15, SWIRL = 2.9, GROW_T = 0.85;   // seconds: chomp to growing, one frost swirl, one grow
+  // the way from answer a to answer b: a frost swirl into each new age on the way (at that age's first answer),
+  // then growing the rest of the way. With a power boost one right answer can count twice.
+  function steps(a, b) {
+    const out = [];
+    let n = a;
+    while (n < b) {
+      const i = ageFor(n), next = i < 3 ? SPANS[i + 1][0] : Infinity;
+      if (b >= next) { out.push({ swirl: true, to: next, age: i + 1 }); n = next; }
+      else { out.push({ swirl: false, to: b }); n = b; }
+    }
+    return out;
+  }
+  // schedule the way from a to b, starting t0 s from now; returns how long it takes
+  function grows(a, b, t0) {
+    let t = 0;
+    steps(a, b).forEach((s, k) => {
+      const start = t0 + t + (k === 0 && s.swirl ? 0.1 : 0);
+      if (s.swirl) after(start, () => swirl(s.age, s.to)); else after(start, () => growTo(s.to));
+      t += s.swirl ? SWIRL + 0.1 : GROW_T;
+    });
+    if (b >= 20 && a < 20) after(t0 + t + 0.6, celebrate);
+    return t;
+  }
+
+  // ---- the loop ----
+  function frame(now) {
+    if (dead) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    clock += dt;
+    for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= clock) { const t = timers.splice(i, 1)[0]; t.fn(); }
+    if (st.hatched) {
+      if (clock > st.nextBlink) { blink(0.16); if (Math.random() < 0.25) after(0.28, () => blink(0.14)); st.nextBlink = clock + rand(2.6, 5.5); }
+      if (clock > st.nextFlick) { flick(); st.nextFlick = clock + rand(4, 7.5); }
+      if (clock > st.nextSettle) { settle(); st.nextSettle = clock + rand(6, 10); }
+      if (clock > st.nextTwinkle) { twinkle(); st.nextTwinkle = clock + 1 / (0.5 + 2.5 * clamp((st.nv - 3) / 17)); }
+      const b = Math.sin(2 * Math.PI * clock / AGES[Math.max(0, st.age)].breath);
+      if (st.lastB > 0 && b <= 0 && Math.random() < 0.7) mist();
+      st.lastB = b;
+    }
+    render(pose());
+    tickShards(dt);
+    tickSprites();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function reset() {
+    timers.length = 0; actions.length = 0;
+    sprites.forEach(s => s.node.remove()); sprites.length = 0;
+    Object.assign(st, { n: 0, stage: 0, hatched: false, overlay: [0, 0, 0], inner: 0, glow: 0, nest: 1, busy: false, axOff: 0 });
+    setAge(-1, 0);
+    parts.shell.removeAttribute('display');
+    parts.pieces.forEach(p2 => { p2.s = null; p2.g.setAttribute('display', 'none'); });
+  }
+
+  // straight to the state after answer n (no animation): starting mid-round, or the grown-up on the victory screen
+  function jumpTo(n) {
+    if (!rigs.length) { pendingJump = n; return; }
+    reset();
+    if (n <= 0) return;
+    st.n = n;
+    if (n < 3) { st.stage = n; st.overlay = [[0, 0, 0], [1, 0, 0], [0, 1, 0]][n]; st.inner = [0, 0.2, 0.42][n]; return; }
+    st.stage = 3; st.hatched = true;
+    parts.shell.setAttribute('display', 'none');
+    const i = ageFor(n);
+    setAge(i, Math.min(n, 20));
+    st.nest = i === 0 ? 1 : 0;
+    st.nextBlink = clock + 1.5; st.nextFlick = clock + 2.5; st.nextSettle = clock + 4;
+  }
+
+  const api = {
+    // the camera: what part of the cave shows, in cave px [x, y, w, h]. covers = the painting fills the screen
+    // (when it does not, its edges fade into the dark of the cave).
+    setView(view, fills = true) {
+      vb = view; covers = fills;
+      const s = view.map(v => +v.toFixed(2)).join(' ');
+      svg.setAttribute('viewBox', s);
+      if (top) top.setAttribute('viewBox', s);
+      if (parts.edges) parts.edges.setAttribute('display', fills ? 'none' : 'inline');
+    },
+    // a right answer: she eats `label` (it flies from `from`, cave px, a bubble of radius r0) and grows to answer n
+    feed(n, { label = '', from = null, r0 = 46 } = {}) { jobs.push({ n: Math.min(20, Math.max(0, Math.round(n))), label, from, r0 }); pump(); },
+    jump(n) { jobs.length = 0; jumpTo(n); },
+    roar() { if (rigs.length && st.hatched) roar(); },
+    flap() { if (rigs.length && st.hatched) flap(2); },
+    state: () => ({ ...st, clock, jobs: jobs.length, sprites: sprites.length }),
+    // where she is on screen right now (for the browser checks)
+    rect() {
+      const g = st.age >= 0 ? ages[st.age].root : parts.eggG;
+      if (!g) return null;
+      const b = g.getBoundingClientRect();
+      return { l: b.left, t: b.top, r: b.right, b: b.bottom };
+    },
+    grow,
+    destroy() {
+      dead = true;
+      cancelAnimationFrame(raf);
+      while (svg.firstChild) svg.firstChild.remove();
+      if (top) while (top.firstChild) top.firstChild.remove();
+    },
+    ready: null,
+  };
+
+  api.ready = loadFrost(base, version).then(data => {
+    if (dead) return;
+    egg = data.egg; rigs = data.rigs;
+    build();
+    api.setView(vb, covers);
+    reset();
+    if (pendingJump) jumpTo(pendingJump);
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+    pump();
+    if (onReady) onReady();
+  });
+  return api;
+}

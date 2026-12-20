@@ -88,7 +88,7 @@ function CountingInput({ onSubmit, showMerge, wrongAnswer, colors, level }) {
 
 // Standard math mode: the equation's answer bubble shows the digits; the app's own pad is the only
 // pad (the phone keyboard never opens - it covered the question in portrait). Desktop types + Enter.
-function MathInput({ onSubmit, showMerge, wrongAnswer, colors, newSkill, dispatch }) {
+function MathInput({ onSubmit, showMerge, wrongAnswer, colors, newSkill, dispatch, compact = false }) {
   const [value, setValue] = useState('');
   const set = (v) => { setValue(v); dispatch({ type: 'SET_ANSWER_DRAFT', value: v }); };
 
@@ -131,7 +131,7 @@ function MathInput({ onSubmit, showMerge, wrongAnswer, colors, newSkill, dispatc
   };
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className={`flex flex-col items-center ${compact ? 'relative' : 'gap-2'}`}>
       <motion.div
         className="grid grid-cols-3 gap-2 w-[228px]"
         animate={wrongAnswer ? { x: [-10, 10, -10, 10, 0] } : {}}
@@ -165,7 +165,9 @@ function MathInput({ onSubmit, showMerge, wrongAnswer, colors, newSkill, dispatc
       </motion.div>
 
       <motion.div
-        className="text-lg md:text-xl font-bold h-7"
+        // compact (the Frost Wing upright): the words sit just above the pad, in the question box's empty edge
+        className={`text-lg md:text-xl font-bold h-7 ${compact ? 'absolute left-0 right-0 text-center whitespace-nowrap pointer-events-none' : ''}`}
+        style={compact ? { bottom: 'calc(100% + 2px)' } : undefined}
         animate={wrongAnswer ? { scale: [1, 1.2, 1] } : {}}
       >
         {wrongAnswer && (
@@ -185,7 +187,7 @@ function MathInput({ onSubmit, showMerge, wrongAnswer, colors, newSkill, dispatc
   );
 }
 
-export default function AnswerInput() {
+export default function AnswerInput({ compact = false }) {
   const { submitAnswer, wrongAnswer, currentQuestion, dragon, showMerge, newSkill, dispatch, level } = useGame();
   const colors = dragon?.colors || { primary: '#fff', accent: '#fff', glow: '#fff' };
   const isCounting = currentQuestion?.type === 'counting';
@@ -210,6 +212,7 @@ export default function AnswerInput() {
       colors={colors}
       newSkill={newSkill}
       dispatch={dispatch}
+      compact={compact}
     />
   );
 }

@@ -15,7 +15,8 @@ const SKILL_EFFECTS = {
 };
 
 // Phases: question → joining → skill → eat
-export default function FloatingNumbers() {
+// compact: a shorter box (the Frost Wing's phone layout gives the room to her cave)
+export default function FloatingNumbers({ compact = false }) {
   const { currentQuestion, showMerge, dragon, unlockedSkills, dispatch, answerDraft } = useGame();
   const [particles, setParticles] = useState([]);
   const [phase, setPhase] = useState('question');
@@ -83,7 +84,7 @@ export default function FloatingNumbers() {
   if (!currentQuestion) return null;
 
   return (
-    <div className="relative flex flex-col items-center justify-center my-4" style={{ height: 180, width: 420 }}>
+    <div className={`relative flex flex-col items-center justify-center ${compact ? 'my-0' : 'my-4'}`} style={{ height: compact ? 136 : 180, width: 420 }}>
       <AnimatePresence mode="wait">
         {/* === QUESTION PHASE: floating number bubbles === */}
         {phase === 'question' && (

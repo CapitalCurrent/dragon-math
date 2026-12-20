@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { DRAGON_LIST } from '../data/dragons';
 
 import { EGG_ART, stylesAvailable, morphSetFor } from '../components/DragonSprite';
 import { ART_STYLES, getArtStyle, setArtStyle } from '../utils/artStyle';
+import { preloadFrost } from '../components/FrostScene';
 
 // Art-style picker: only shown when at least one dragon has more than one style exported.
 function StylePicker({ style, onChange }) {
@@ -38,6 +39,8 @@ export default function DragonSelectScreen() {
   // the chosen art style lives here so the egg portraits below re-render with it
   const [style, setStyle] = useState(getArtStyle());
   const changeStyle = (id) => { setArtStyle(id); setStyle(id); };
+  // the Frost Wing's puppet pictures (1.8 MB) start loading while the eggs are being looked at
+  useEffect(() => { preloadFrost(); }, []);
 
   return (
     <div className="min-h-screen flex flex-col items-center px-4 py-8">

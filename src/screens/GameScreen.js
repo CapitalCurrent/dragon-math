@@ -13,6 +13,7 @@ import { morphSetFor } from '../components/DragonSprite';
 import { powerFxFor, setHasPowers } from '../utils/powers';
 import DevPanel from '../components/DevPanel';
 import WorldMarks from '../components/WorldMarks';
+import FrostScene, { isPuppet } from '../components/FrostScene';
 import {
   FireBlast as FireBlastFx,
   IceBlast as IceBlastFx,
@@ -336,7 +337,7 @@ function SkillBlast({ skill, dragon, dispatch }) {
 }
 
 export default function GameScreen() {
-  const { dragon, progress, eating, mouthOpen, currentQuestion, activeSkill, activePower, newSkill, dispatch } = useGame();
+  const { dragon, progress, eating, showMerge, mouthOpen, currentQuestion, activeSkill, activePower, newSkill, dispatch } = useGame();
 
   // Generated POWERS (morph art sets with effect frames): a newly unlocked power performs itself.
   const morphSet = morphSetFor(dragon);
@@ -356,6 +357,11 @@ export default function GameScreen() {
   const dragonRef = useRef(null);
   const mouthRef = useRef(null);
   const numbersRef = useRef(null);
+  // the Frost Wing puppet (v2.10.0): her cave is the background, framed around the space the game leaves her
+  const questionRef = useRef(null);
+  const stageRef = useRef(null);
+  const hudRef = useRef(null);
+  const [frostAge, setFrostAge] = useState(-1);
   const [dims, setDims] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 800,
     h: typeof window !== 'undefined' ? window.innerHeight : 600,
@@ -399,7 +405,44 @@ export default function GameScreen() {
   const dragonMaxWidth = isLandscape ? 340 : isPortrait ? Math.floor(w * 0.96) : Math.min(isWide ? 760 : 600, Math.floor(w * 0.52));
 
   if (!dragon) return null;
-  const stageIndex = Math.min(4, Math.floor(progress * 5));
+  const puppet = isPuppet(dragon);
+  const rowLayout = isLandscape || isWide;
+  // the puppet's name changes when she changes (the hatch, each frost swirl), not when the answer is typed
+  const stageIndex = puppet ? frostAge + 1 : Math.min(4, Math.floor(progress * 5));
+  const flyLabel = currentQuestion?.type === 'counting' ? currentQuestion.vehicle?.emoji : currentQuestion?.answer;
+
+  const stageInfo = (
+    <>
+      {/* Stage name + skill bar */}
+      <motion.div
+        className="text-center relative z-10"
+        key={stageIndex}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <p className={`${isLandscape ? 'text-base' : 'text-xl lg:text-2xl'} font-black tracking-wide`} style={{
+          color: dragon.colors.accent,
+          textShadow: `0 0 12px ${dragon.colors.glow}60, 0 2px 4px rgba(0,0,0,0.5)`,
+        }}>
+          {dragon.stages[stageIndex]?.name}
+        </p>
+        <p className={`${isLandscape ? 'text-xs' : 'text-sm lg:text-base'} text-gray-400 italic`} style={{
+          textShadow: '0 1px 3px rgba(0,0,0,0.5)',
+        }}>
+          {dragon.stages[stageIndex]?.description}
+        </p>
+      </motion.div>
+
+      {puppet && !rowLayout
+        // a fixed-height row: a skill appearing never moves the cave (she would jump smaller)
+        ? <div className="mt-1 flex items-start justify-center" style={{ height: 74 }}><SkillBar compact /></div>
+        : (
+          <div className={isLandscape ? 'mt-1 mb-1' : 'mt-2 mb-4'}>
+            {hasPowers ? <PowerBar /> : <SkillBar />}
+          </div>
+        )}
+    </>
+  );
 
   // Portrait is how the game is played (Ryan 9/6): no rotate prompt; the dragon yields height to
   // the question and the pad so both stay on screen together.
@@ -407,8 +450,11 @@ export default function GameScreen() {
     <div className="h-screen flex flex-col relative overflow-hidden"
       style={{ background: '#050510' }}
     >
-      {/* Full-bleed cave background */}
-      <CaveBackground dragon={dragon} />
+      {/* Full-bleed cave background (the Frost Wing's cave has her in it) */}
+      {puppet
+        ? <FrostScene progress={progress} eating={eating} showMerge={showMerge} label={flyLabel} activeSkill={activeSkill}
+            questionRef={questionRef} stageRef={stageRef} hudRef={hudRef} rowLayout={rowLayout} onAge={setFrostAge} />
+        : <CaveBackground dragon={dragon} />}
 
       {/* Persistent marks left by skill activations (scorch, frost, rubble, etc.) */}
       <WorldMarks />
@@ -417,61 +463,47 @@ export default function GameScreen() {
       <AmbientParticles color={dragon.colors.glow + '40'} count={20} />
 
       {/* Progress bar at top — overlaid on cave ceiling */}
-      <div className={`w-full mx-auto px-4 relative z-10 ${isLandscape ? 'pt-1 max-w-full' : 'pt-3 max-w-3xl'}`}>
+      <div ref={hudRef} className={`w-full mx-auto px-4 relative z-10 ${isLandscape ? 'pt-1 max-w-full' : 'pt-3 max-w-3xl'}`}>
         <ProgressBar />
       </div>
 
       {/* Main game area — dragon on left in cave, numbers at cave mouth on right */}
       <div className={`flex items-center justify-center w-full flex-1 relative z-10 px-4 ${
-        isLandscape || isWide ? 'flex-row gap-0' : 'flex-col gap-2'
-      }`} style={{ paddingBottom: isLandscape ? 8 : isWide ? 120 : 12 }}>
+        rowLayout ? 'flex-row gap-0' : 'flex-col gap-2'
+      }`} style={{ paddingBottom: isLandscape ? 8 : isWide ? (puppet ? 40 : 120) : 12, ...(puppet ? { minHeight: 0 } : null) }}>
 
         {/* Dragon area — sits on cave floor, left ~45% */}
-        <div className={`flex flex-col items-center ${isLandscape || isWide ? 'flex-1' : ''}`} style={{ maxWidth: dragonMaxWidth }}>
-          {/* Dragon on the floor */}
-          <div className="flex-shrink-0 flex items-end justify-center" ref={dragonRef} style={{ overflow: 'visible' }}>
+        <div className={`flex flex-col items-center ${rowLayout ? 'flex-1' : puppet ? 'flex-1 w-full' : ''}`} style={{ maxWidth: dragonMaxWidth, ...(puppet ? { minHeight: 0 } : null) }}>
+          {puppet
+            // the Frost Wing is drawn in the cave itself; this keeps her space (upright: the band above the question)
+            ? <div ref={stageRef} aria-hidden="true" className={rowLayout ? '' : 'flex-1 w-full'} style={{ minHeight: rowLayout ? 0 : 150 }} />
+            : (
+              /* Dragon on the floor */
+              <div className="flex-shrink-0 flex items-end justify-center" ref={dragonRef} style={{ overflow: 'visible' }}>
+                {hasSpriteArt(dragon)
+                  ? <DragonSprite dragon={dragon} progress={progress} size={dragonSize} maxWidth={dragonMaxWidth} chomping={mouthOpen && !activePower} mouthRef={mouthRef}
+                      power={powerFx} onPowerDone={() => dispatch({ type: 'CLEAR_ACTIVE_POWER' })} />
+                  : <DragonSVG dragon={dragon} progress={progress} size={dragonSize} chomping={mouthOpen} mouthRef={mouthRef} />}
+              </div>
+            )}
 
-            {hasSpriteArt(dragon)
-              ? <DragonSprite dragon={dragon} progress={progress} size={dragonSize} maxWidth={dragonMaxWidth} chomping={mouthOpen && !activePower} mouthRef={mouthRef}
-                  power={powerFx} onPowerDone={() => dispatch({ type: 'CLEAR_ACTIVE_POWER' })} />
-              : <DragonSVG dragon={dragon} progress={progress} size={dragonSize} chomping={mouthOpen} mouthRef={mouthRef} />}
-          </div>
-
-          {/* Stage name + skill bar — below dragon, above cave floor */}
-          <motion.div
-            className="text-center relative z-10"
-            key={stageIndex}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <p className={`${isLandscape ? 'text-base' : 'text-xl lg:text-2xl'} font-black tracking-wide`} style={{
-              color: dragon.colors.accent,
-              textShadow: `0 0 12px ${dragon.colors.glow}60, 0 2px 4px rgba(0,0,0,0.5)`,
-            }}>
-              {dragon.stages[stageIndex]?.name}
-            </p>
-            <p className={`${isLandscape ? 'text-xs' : 'text-sm lg:text-base'} text-gray-400 italic`} style={{
-              textShadow: '0 1px 3px rgba(0,0,0,0.5)',
-            }}>
-              {dragon.stages[stageIndex]?.description}
-            </p>
-          </motion.div>
-
-          <div className={isLandscape ? 'mt-1 mb-1' : 'mt-2 mb-4'}>
-            {hasPowers ? <PowerBar /> : <SkillBar />}
-          </div>
+          {/* Stage name + skill bar — below dragon, above cave floor (sideways, the Frost Wing has them by the question) */}
+          {!(puppet && rowLayout) && stageInfo}
         </div>
 
         {/* Question + input — at cave mouth, right side */}
-        <div ref={numbersRef} className={`flex flex-col items-center justify-center ${isLandscape || isWide ? 'flex-1 pb-0' : ''}`} style={{ maxWidth: isLandscape ? 360 : 480 }}>
-          {currentQuestion?.type === 'counting' ? <TruckCounting /> : <FloatingNumbers />}
-          <AnswerInput />
+        <div ref={numbersRef} className={`flex flex-col items-center justify-center ${rowLayout ? 'flex-1 pb-0' : ''}`} style={{ maxWidth: isLandscape ? 360 : 480 }}>
+          {puppet && rowLayout && stageInfo}
+          <div ref={questionRef}>
+            {currentQuestion?.type === 'counting' ? <TruckCounting /> : <FloatingNumbers compact={puppet && !rowLayout} />}
+          </div>
+          <AnswerInput compact={puppet && !rowLayout} />
         </div>
       </div>
 
       {/* Flying answer overlay — uses fixed positioning to cross layout boundaries */}
       <AnimatePresence>
-        {eating && currentQuestion && (
+        {eating && currentQuestion && !puppet && (
           <FlyingAnswer
             key={`fly-${currentQuestion.display || currentQuestion.answer}`}
             dragon={dragon}

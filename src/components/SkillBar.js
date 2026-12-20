@@ -87,7 +87,9 @@ function ChargePips({ charge, maxCharge, colors }) {
   );
 }
 
-export default function SkillBar() {
+// compact: one row of smaller buttons that never wraps (the Frost Wing's phone layout keeps a fixed-height row,
+// so the cave above it never has to re-frame when a skill appears)
+export default function SkillBar({ compact = false }) {
   const { dragon, unlockedSkills, progress, skillCharges, activeSkill, showMerge, dispatch } = useGame();
   if (!dragon) return null;
 
@@ -99,7 +101,7 @@ export default function SkillBar() {
   };
 
   return (
-    <div className="flex flex-wrap items-start justify-center gap-3 px-4">
+    <div className={compact ? 'flex flex-nowrap items-start justify-center gap-2' : 'flex flex-wrap items-start justify-center gap-3 px-4'}>
       {dragon.skills.map((skill) => {
         const unlocked = unlockedSkills.includes(skill.name);
         const upcoming = !unlocked && progress >= skill.unlocksAt - 0.15;
@@ -109,7 +111,7 @@ export default function SkillBar() {
 
         if (!unlocked && !upcoming) return null;
 
-        const btnSize = 64;
+        const btnSize = compact ? 52 : 64;
 
         return (
           <div key={skill.name} className="flex flex-col items-center">
@@ -162,7 +164,7 @@ export default function SkillBar() {
 
               {/* Skill icon */}
               <motion.span
-                style={{ fontSize: 28, position: 'relative', zIndex: 1 }}
+                style={{ fontSize: compact ? 23 : 28, position: 'relative', zIndex: 1 }}
                 animate={isCharged && !isActive ? { scale: [1, 1.12, 1] } : {}}
                 transition={isCharged ? { duration: 1.5, repeat: Infinity } : {}}
               >

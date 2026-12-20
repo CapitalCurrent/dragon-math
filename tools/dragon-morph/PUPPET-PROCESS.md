@@ -1,0 +1,256 @@
+# The dragon puppet: how Frost Wing was made, and how to repeat it
+
+> **⛔ DO NOT START another dragon on your own.** Ryan ruled this on 12/20/2026: the other five dragons
+> (Ember, Stone Tail, Shadow, Glimmer, Storm) are done ONLY when he says there is spare allowance to burn.
+> This page is the recipe for that day. It is not a to-do list.
+
+Frost Wing shipped in v2.10.0 as a **puppet**: four paintings (one per age), each cut into parts that code
+moves. Ryan's verdict on it: *"so much better than anything we have done so far"*. He named the parts
+that worked: the happy wing shakes, the number getting eaten, and standing ON the cave floor ("our previous
+attempts looked like things were just floating randomly"). Keep all three for every dragon.
+
+## Why a puppet, not AI frames (the Ember lesson)
+
+Ember (v2.8, `CHECKPOINT.md`) used one AI painting per answer, LTX video clips and AI-painted mouths. Every
+one of those can invent things, such as ghost heads, doubled wings, drifting idles and legs that move.
+The puppet invents nothing at play time:
+
+- **4 paintings, 1 per age**, all from ONE design sheet that Iona picked.
+- **The parts are full-canvas cuts**, so at rest they add back up to the painting exactly.
+- **Growing between ages is part-by-part.** Each answer makes the wings longer, the head relatively smaller,
+  and the tail and antlers longer. A same-shape `_deep` twin of each part fades in for a deeper colour.
+  Nothing ever blends two paintings, so nothing can double.
+- **Each age change is a themed swirl** (frost for Frost Wing) that hides the swap. The swap does not
+  change her size.
+- **The egg Iona picked hatches unchanged.** It cracks along its own pattern, and the shell shatters into
+  real pieces of that picture.
+- **All effects are drawn by code**, anchored to the jaw, feet or puddle.
+
+## Iona's rules (she checks these; a 7-year-old who loves dragons notices everything)
+
+1. **Count the legs.** Every age stands on **2 hind legs, with the front legs held up like arms**. Then
+   check the wings on the shoulders, the antlers (for Frost) and the curled tail. Most AI sheets got the
+   number or place of the legs wrong; the sheet she picked did not. Check every new picture against her
+   sheet **before anyone sees it**.
+2. **Never "fix" the anatomy of the sheet she picked.** Claude once called F "6 limbs" and Ryan corrected it.
+3. **The puppet never redraws legs.** The legs are part of the `base` cut and never move.
+4. **She never shrinks.** Her height and face only hold or grow from one answer to the next, across the
+   swirls too. Round 1 shrank the face at a swirl, and Ryan caught it from two screenshots.
+5. **Keep her egg.** She picks it on the egg screen, and that exact picture is the egg that hatches.
+
+## The steps (with Frost Wing's exact values)
+
+Every Python tool runs on the studio's python:
+`P="/f/Software Builds/ComfyUI_Windows_portable/python_standalone/python.exe"`. Run each one from
+`tools/dragon-morph`. Work files go under `work/<dragon>-puppet/` (gitignored). Only the tools under
+`puppet/` are committed. Start the studio first (`Start-ComfyUI.bat`, :8188).
+
+### 0. Ask Ryan first
+Ask for the go-ahead, and get **one approval per step**. Each step ends on a page that Ryan and Iona look at:
+
+| Step | What happens | Who decides |
+|---|---|---|
+| 1 | Looks sheet, picked by Iona | Iona taps a pick |
+| 2 | Proof: one age plus the egg breaking | Ryan says "yes" |
+| 3 | The full round, every age | Ryan and Iona give a verdict |
+| 4 | Into the game, as a new minor version | Ryan says "put it in" |
+
+### 1. The looks sheet (≈ 1 session)
+- **The prompt.** Z-Image Turbo can draw "a character design sheet of ONE dragon at four ages in a row" on
+  the first try, about 20 s each. SDXL cannot do that layout.
+  ```
+  cc-gen.py --tier zimage --size 1536x640 --seed 101 --count 3 --out "$OUT" --label v3 --sheet --prompt "$CORE $LOOK. $STYLE"
+  ```
+  - `CORE` = "character design sheet of ONE <kind> dragon at four ages standing in a row from left to
+    right on the same ground line, each clearly bigger and older than the last: a tiny newborn baby
+    hatchling with an oversized round head, huge eyes, stubby little legs, tiny wing nubs …; a chubby
+    young dragon …; a lean teenage dragon …; a large adult …. All four are clearly the same dragon with the
+    same colours and markings. Side view, …"
+  - `LOOK` = colours and markings taken from **her egg**.
+  - `STYLE` = "Painterly children's storybook fantasy game art, soft brushwork, plain white background, no
+    text, no letters."
+- **Frost's pick** was F "Pale Ice": `sheets/v3_102.png`, seed 102, with the LOOK "icy blue and silver
+  scales, glass-like translucent ice crystal wings veined with white frost ferns, snowflake markings on the
+  shoulders, silver branching antlers like frosted twigs".
+- **Traps:**
+  - Name the colour of every horn or antler ("silver-white ice antlers"). Without it you get brown deer
+    antlers.
+  - About 1 seed in 3 draws only 3 dragons. Reject those.
+  - The sheets face **LEFT**. The page mirrors them.
+- **The picker page** is a private artifact with 6 looks. Iona's tap saves to db doc `picks/<dragon>-look`.
+  The page builder is `work/frost-puppet/page/build_page.py`.
+
+### 2. Paint each age big, in the same pose (≈ ½ session per age)
+1. **Cut the age from the sheet**, using SAM 2.1 tap points (CPU, ~5 s):
+   `puppet/samcut.py <sheet> <dir> <name> "x,y x,y …" "not-x,y …"`
+2. **Upscale it 4×** onto a white SDXL canvas: `puppet/upscale.py <cut> <dir> <name> 960x1088`. Frost used
+   960x1088 for the baby, 1088x1088 for the teen and 1152x1152 for the grown-up.
+3. **Repaint it with the pose lock.** The control keeps every leg where her sheet has it:
+   ```
+   cc-gen.py --tier daily --seed 501 --count 4 --init a1_white.png --denoise 0.42 \
+     --control a1_white.png --control-strength 0.65 --control-end 0.85 --ref a1_crop_white.png --ref-weight 0.5 \
+     --neg "extra legs, extra limbs, five legs, six legs, extra arms, extra wings, extra tail, two heads, blurry, low quality, text, watermark, background scenery" \
+     --prompt "a cute baby ice dragon hatchling standing up on its two hind legs with its two front legs held up like arms, … highly detailed painterly children's storybook fantasy game art, clean plain white background"
+   ```
+   Frost's chosen seeds were: baby 502 · young 302 · teen 602 · grown-up 701.
+4. **Count the legs** on all 4 candidates, then pick one.
+5. **Remove the background** with BiRefNet: `cc.remove_bg(pic, "birefnet-general")` from cc-gen. This
+   gives `rig/pic_nobg.png`.
+6. **Cut the part masks** with samcut: the near wing (include its arm bone), and the antlers or horns.
+
+### 3. The closed eye for the blink (≈ ½ session for all ages)
+SDXL inpaint on its own **keeps the eye open**. So paint a rough closed eye first, then let SDXL turn it
+into painted skin:
+```
+puppet/closed_eye.py <pic> <dir> "cx,cy,rx,ry"                      # writes eye_crop / eye_mask / eye_rough
+cc-gen.py --tier daily --seed 811 --count 4 --init eye_rough.png --mask eye_mask.png --denoise 0.55 \
+  --neg "open eye, pupil, iris, eyeball, white of the eye, extra eye, text, watermark" \
+  --prompt "close-up of a cute baby ice dragon face, sleeping with its eyes closed, closed eyelid with a curved dark eyelash line, …"
+```
+Frost's chosen eyes were 812 / 413 / 824 / 833.
+
+### 4. Rig each age (≈ 1 session for all ages; this is the hand-measured part)
+1. **Measure the cut lines** on a gridded zoom: `puppet/gridview.py <pic> <out> x0 y0 x1 y1 3 10`.
+2. **Write `puppet/ages/aN.json`.** Copy the format from `puppet/ages/a1.json`. It holds the picture,
+   the wing mask and wing root, the antler mask, `head_poly`, `neck`, `tail_poly`/`tail_cut`, `mouth`,
+   `jaw_rest`, `mouth_fill`, `eyes`, `fangs`, `marks` (mouth/snout/eye) and `feet_x`.
+3. **Cut the parts:** `puppet/rig_age.py puppet/ages/aN.json`. This writes the farwing / wing / base /
+   tail / head / jaw / eye_shut / antler webps, a `_deep` twin of each, and `rig.json`.
+4. **Check the parts by eye:**
+   - The rest picture must add back up to the painting (`_rest_diff.png`) with 0 alpha holes.
+   - `puppet/pose_check.py <rig_dir> <out.png>` draws the extreme poses. Look for gaps, ghosts and seams.
+5. **Make the glow twins** for the swirl: `puppet/part_glows.py <rig_dir> …` (one white glow per part).
+
+### 5. The egg (≈ ½ session)
+1. **Get her egg as a PNG**, unchanged: `src/assets/art/egg-<dragon>.webp` → `egg.png`.
+2. **Separate the shell from its base** (the snow pile, for Frost) with samcut.
+3. **Fill the part of the pile that the egg hid** with a masked SDXL repaint (Frost used seed 501, denoise 0.8).
+4. **Break it:** `puppet/egg_break.py <egg_dir> <out_dir>`. This makes 16 pieces with a geodesic Voronoi
+   that follows the egg's own pattern lines, plus 3 crack/glow overlays.
+
+### 6. The growth plan (≈ ½ session)
+`puppet/growth/seam_fit.py` → `grow_plan.py` → `render_compare.py`, which draws them all on one floor at one
+scale. The plan is one row per answer: `[size, ws, hs, ts, as, sx, sy, tint]`.
+
+**The rules it holds:**
+- She hatches at 80 % (she must fit inside her egg).
+- The eye height grows about 7.5 % every answer.
+- The face never shrinks.
+- Wings, tail and antlers follow smooth curves through each painting's own look at mid-age.
+- The baby and young bodies stretch taller and slimmer, up to sy 1.13 / sx 0.93.
+- The tint (the `_deep` mix) builds across the whole round, from 0 to 0.85.
+- Inside a swirl the old age grows to the new answer before the swap, so the swap is size-neutral.
+
+Frost's ages were: baby 3–5 · young 6–10 · teen 11–16 · grown-up 17–20, with swirls at 6 / 11 / 17.
+
+The plan feeds the `GROW` table in the page.
+
+⚠ `seam_fit.py` has Frost's `ROOT` path and per-age sizes hard-coded. Make them arguments the first time
+another dragon uses it.
+
+### 7. The review page (≈ 1 session)
+Copy `puppet/round2.html` and swap in the new rig. It is the whole round in the cave: a floor puddle with
+ripples and drops, dust puffs, contact and cast shadows (the light comes from the cave mouth, so shadows
+fall left), and a puddle reflection.
+
+Make it a **private artifact**. The verdict goes to db doc `verdicts/<dragon>-…`, although Ryan usually
+answers in chat.
+
+**Checks:**
+- chromium 1280 and webkit 390
+- a full auto round ends at n = 20
+- no console errors
+- fast presses and reset both work
+- fps
+
+### 8. Into the game (≈ 1 session, once the engine is general; see below)
+1. Copy the round's `a1–a4` and `egg` folders into `public/<dragon>/`. Not the cave: the game already
+   bundles `src/assets/art/cave-bg.webp`, which is the same file.
+2. Paste the `GROW` table into the engine.
+3. **Tests:** `src/puppet/*.test.js`. They cover the age mapping, a row for every answer, the eye climbing
+   3–13 % per answer, a swirl changing her size by less than 6 %, the end being more than 3× the hatch,
+   the tint never dropping, and the camera.
+4. **Walk a full round on 8 screen sizes**, in chromium and webkit, on the dev server and on the production
+   build. Frost's scripts are in the session scratchpad, so they are lost after a reboot; rewrite them from
+   the notes below.
+5. Bump the minor version, commit with explicit paths, and give Ryan his deploy paste.
+
+## The game engine: what is general now, and what to change before a second puppet
+
+**Today (v2.10.0):**
+- `src/puppet/frostPuppet.js` is the engine, ported from round2.
+- `src/puppet/camera.js` frames the scene.
+- `src/components/FrostScene.js` is the React wrapper. `isPuppet = dragon.id === 'frost'`.
+- `GameScreen` and `VictoryScreen` switch to the puppet with `isPuppet`.
+- `DragonSelectScreen` preloads the assets.
+
+**Make these per-dragon before the second one** (a one-time job, about ½ session, then re-run Frost's tests
+and walks to prove nothing moved):
+- `isPuppet` → a set of puppet ids. `BASE = ${PUBLIC_URL}/<id>`.
+- `GROW`, `SPANS`, `AGES`, the egg size and position (`ES`, `EGG_MID`) → a per-dragon `puppet.json` in
+  `public/<id>/`, loaded with the rigs.
+- **The effects theme.** The frost swirl, the snow sparkles and the ice-blue splash colours are Frost's.
+  Each dragon needs its own swirl: flame, moss/dust, smoke, sparkle or lightning, say. **That is a choice
+  for Ryan and Iona, so show it on the step 3 page; don't guess it.**
+- Rename `frostPuppet` / `FrostScene` → `dragonPuppet` / `PuppetScene`, and the `fw` id prefix.
+
+**Layout notes that were hard-won (keep them):**
+- **Camera.** `WORLD` = cave px {x0 236, y0 132, x1 904, y1 800}.
+  - Wide screens use COVER: the same framing as the other dragons, slid so WORLD stays inside the stage.
+  - Phones and iPads held upright use FIT: zoomed so WORLD fits, with her feet on the stage's bottom edge
+    and the painting's edges fading into #04070d.
+- **The phone stage was too small at first.** The puppet layout won back ~70 px:
+  - a compact question box (136 px)
+  - the "Try again" line moved above the number pad
+  - a fixed 74 px non-wrapping skill row, which also stops a layout jump when a skill unlocks
+  - the stage top tucked 16 px above the bottom of the progress bar
+- **`minHeight: 0` applies only to the puppet.** Applying it to every dragon moved Ember's phone layout by
+  44 px.
+- **Performance.** Never use an SVG `<use>` of her live group, because WebKit rebuilds it every frame and
+  fps halves. The reflection is a few mirrored images instead.
+  - Frost on WebKit: dpr 2 ≈ 34–42 fps, dpr 3 ≈ 18–25 fps.
+  - Live Ember on the same harness: 24 and 11 fps.
+- **The walk script.** Click the popup with `timeout: 500`, because the popup closes itself. A 30 s
+  default wait stalls the walk.
+
+## Per-dragon starting point
+
+| Dragon | Egg (keep it) | Stages in `dragons.js` | What exists | Notes |
+|---|---|---|---|---|
+| Ember Drake | `egg-ember.webp` + Iona's 9/5 spiral-egg work | Spark Hatchling → Flame Whelp → Fire Drake → Inferno Dragon | Live v2.8 morph frames | Replaces live art. Ask whether Iona wants Ember redone at all, and whether its look should stay. |
+| Stone Tail | `egg-stone.webp` (mossy) | Sprout Hatchling → Boulder Whelp → Mountain Drake → Titan Dragon | Old sprite art only | Moss and plants on the back are part of the look. |
+| Shadow Fang | `egg-shadow.webp` (dark) | Shade Hatchling → Night Whelp → Phantom Drake → Void Dragon | Old sprite art only | A dark dragon on a dark cave: check that it stands out; purple lightning is its theme. |
+| Glimmer Wing | `egg-glimmer.webp` (golden) | Sparkle Hatchling → Radiant Whelp → Solar Drake → Celestial Dragon | Old sprite art only | A light dragon: its swirl could be a burst of light. |
+| Storm Rider | `egg-storm.webp` (thunder) | Breeze Hatchling → Gale Whelp → Tempest Drake → Hurricane Dragon | Old sprite art only | Wind and rain: its swirl could be a gust. |
+
+Whatever the dragon's own anatomy is, the 2-hind-legs, arms-up body plan is what Iona approved. Keep it
+unless she picks otherwise on the looks sheet.
+
+## Effort (rough, from Frost Wing)
+
+Frost took about 6 long sessions. That included building every tool, fixing studio bugs and a second
+growth round.
+
+**With the tools in place, each new dragon is about 4–5 sessions:**
+
+| Step | Sessions |
+|---|---|
+| Looks sheet | 1 |
+| Painting, eyes and rig for all 4 ages | 2 |
+| Egg and growth plan | ½ |
+| Review page | ½–1 |
+| Into the game | ½–1 |
+
+The first one after Frost also carries the ½-session engine generalisation. The waits for Iona's picks
+and verdicts come on top.
+
+## Where everything is
+- **Tools (committed):** `tools/dragon-morph/puppet/` — samcut, upscale, rig_kid (step 2), rig_age,
+  ages/*.json, closed_eye, gridview, pose_check, part_glows, egg_break, growth/, preview.html,
+  round.html, round2.html.
+- **Frost work files (gitignored, local only):** `tools/dragon-morph/work/frost-puppet/` — sheets, ref,
+  whelp, ages, egg, round, round2, growth, page.
+- **Game:** `public/frost/` · `src/puppet/` · `src/components/FrostScene.js`.
+- **Studio:** `F:\Software Builds\ComfyUI_Windows_portable\cc-gen.py`. Read `README-CapitalCurrent.md`
+  for the flags: --ref / --init / --mask / --control / --count / --out / --sheet, and the zimage tier.
+  Use only commercial-safe tiers: `zimage` and `daily` are fine; `personal` is not.

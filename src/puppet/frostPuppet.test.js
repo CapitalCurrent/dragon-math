@@ -1,0 +1,60 @@
+import fs from 'fs';
+import path from 'path';
+import { GROW, SPANS, ageFor, grow, heightAbove } from './frostPuppet';
+
+// her four rigs, as the game serves them (public/frost)
+const rigs = ['a1', 'a2', 'a3', 'a4'].map(a =>
+  JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'frost', a, 'rig.json'), 'utf8')));
+const eye = (i, n) => heightAbove(rigs[i], grow(i, n), rigs[i].marks.eye);
+
+describe('Frost Wing growth (Ryan 12/19: grow a little every answer, never shrink at a swirl)', () => {
+  test('answers 1-2 are the egg, 3 hatches the baby, swirls at 6, 11 and 17', () => {
+    expect([0, 1, 2].map(ageFor)).toEqual([-1, -1, -1]);
+    expect([3, 5, 6, 10, 11, 16, 17, 20].map(ageFor)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+    expect(SPANS.map(s => s[0])).toEqual([3, 6, 11, 17]);
+  });
+
+  test('every age has a row for each of its answers plus the swirl answer', () => {
+    GROW.forEach((G, i) => {
+      const end = i < 3 ? SPANS[i + 1][0] : 20;
+      expect(G.n0).toBe(SPANS[i][0]);
+      expect(G.rows.length).toBe(end - G.n0 + 1);
+      G.rows.forEach(r => expect(r).toHaveLength(8));
+    });
+  });
+
+  test('her eye climbs every answer, by about the same step (7.5 %)', () => {
+    let prev = null;
+    for (let n = 3; n <= 20; n++) {
+      const h = eye(ageFor(n), n);
+      if (prev) {
+        expect(h / prev).toBeGreaterThan(1.03);
+        expect(h / prev).toBeLessThan(1.13);
+      }
+      prev = h;
+    }
+  });
+
+  test('a frost swirl changes how she looks, not how big she is', () => {
+    [6, 11, 17].forEach(n => {
+      const i = ageFor(n);
+      const before = eye(i - 1, n), after = eye(i, n);   // the old age grown to n inside the swirl, the new one at n
+      expect(Math.abs(after / before - 1)).toBeLessThan(0.06);
+    });
+  });
+
+  test('she hatches small (the baby fits where the egg was) and ends fully grown', () => {
+    const baby = heightAbove(rigs[0], grow(0, 3), [rigs[0].bbox[0], rigs[0].bbox[1]], false);
+    expect(baby).toBeLessThan(0.75 * 300);   // the egg stands 300 cave px tall
+    expect(eye(3, 20) / eye(0, 3)).toBeGreaterThan(3);
+  });
+
+  test('her blue only ever gets deeper', () => {
+    let last = -1;
+    for (let n = 3; n <= 20; n += 0.25) {
+      const t = grow(ageFor(Math.floor(n)), n).tint;
+      expect(t).toBeGreaterThanOrEqual(last - 1e-9);
+      last = t;
+    }
+  });
+});

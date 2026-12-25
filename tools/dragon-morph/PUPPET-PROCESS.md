@@ -76,9 +76,22 @@ Ask for the go-ahead, and get **one approval per step**. Each step ends on a pag
   - Name the colour of every horn or antler ("silver-white ice antlers"). Without it you get brown deer
     antlers.
   - About 1 seed in 3 draws only 3 dragons. Reject those.
-  - The sheets face **LEFT**. The page mirrors them.
+  - The sheets face **LEFT**. Don't mirror a whole sheet for the picker: that puts the grown-up on the left.
+  - **An orange dragon with a flame on its tail tip looks like a famous game's fire lizard.** The first two
+    Ember looks did. Ember now follows its egg (black lava rock with glowing cracks) and the prompt has
+    "flame on the tail, fire on the tail tip, … pokemon" in the negative.
+  - Z-Image ignores "feathered wings": Glimmer still got bat wings. Only the tail tuft turned to feathers.
+  - Other rejects to look for: a baby facing the other way, a ball-shaped baby head, little antennae on the
+    baby, a teen and adult the same size, a teen with no wings when the kid has them, an extra wing.
 - **The picker page** is a private artifact with 6 looks. Iona's tap saves to db doc `picks/<dragon>-look`.
   The page builder is `work/frost-puppet/page/build_page.py`.
+- **The other five dragons (12/25, Ryan's go for step 1 only):** `puppet/looks/make_sheets.sh` holds every
+  prompt and seed. The pose is written out: "standing upright on two strong hind legs with the two front legs
+  held up in front of the chest like little arms". 72 sheets were made and 26 passed the checks. The page
+  "Pick the dragons for the other eggs" (https://claude.ai/artifact/NLLEcT11cVtqHkiimSZ8Tn, slug
+  `acc2e5b4-1f5b-46a7-8506-60d8db0036dd`) saves `picks/<id>-look` for ember, stone, shadow, glimmer and
+  storm. To rebuild it, copy `puppet/looks/build_page.py`, `template.html` and `picks.json` into
+  `work/looks/page/` and run it there. It writes next to itself.
 
 ### 2. Paint each age big, in the same pose (≈ ½ session per age)
 1. **Cut the age from the sheet**, using SAM 2.1 tap points (CPU, ~5 s):

@@ -1,0 +1,203 @@
+[
+ {
+  "id": "ember",
+  "name": "Ember Drake",
+  "color": "#ff7a45",
+  "eggAlt": "The lava egg, dark with glowing orange cracks",
+  "about": "The lava egg glows like a cooling volcano. Its dragon is made of black lava rock with glowing cracks, and there is no fire on its tail.",
+  "looks": [
+   {
+    "letter": "A",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/c_302.png",
+    "name": "Lava Rock",
+    "desc": "Black and dark red rock scales with glowing cracks, and a spiky rock on its tail."
+   },
+   {
+    "letter": "B",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/c_304.png",
+    "name": "Lava Rock",
+    "desc": "The same rock dragon with brighter cracks on its belly."
+   },
+   {
+    "letter": "C",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/e_306.png",
+    "name": "Lava Rock",
+    "desc": "Rock scales with a heart-shaped rock on the tail. The baby faces the other way."
+   },
+   {
+    "letter": "D",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/d_401.png",
+    "name": "Obsidian",
+    "desc": "Shiny black scales, a glowing lava belly, smoke from its nose and an arrow tail."
+   },
+   {
+    "letter": "E",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/f_405.png",
+    "name": "Obsidian",
+    "desc": "Black with red spots, a glowing lava belly and big curly horns."
+   },
+   {
+    "letter": "F",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/f_407.png",
+    "name": "Obsidian",
+    "desc": "Black with a bright lava belly and wide red wings."
+   }
+  ]
+ },
+ {
+  "id": "stone",
+  "name": "Stone Tail",
+  "color": "#9ccc65",
+  "eggAlt": "The grey stone egg with green moss and vines",
+  "about": "The mossy stone egg. Its dragon is made of stone, with moss growing on its back and a boulder on the end of its tail.",
+  "looks": [
+   {
+    "letter": "A",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/a_101.png",
+    "name": "Mossy Boulder",
+    "desc": "Green-grey stone scales with moss, and a round boulder on its tail."
+   },
+   {
+    "letter": "B",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/a_102.png",
+    "name": "Mossy Boulder",
+    "desc": "A big boulder tail and wide red-brown wings."
+   },
+   {
+    "letter": "C",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/a_103.png",
+    "name": "Mossy Boulder",
+    "desc": "Moss and vines, with bright eyes."
+   },
+   {
+    "letter": "D",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/b_202.png",
+    "name": "Fern Back",
+    "desc": "Little ferns and flowers grow on its back."
+   },
+   {
+    "letter": "E",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/b_203.png",
+    "name": "Fern Back",
+    "desc": "Ferns on its back, and the kid is a warm brown."
+   }
+  ]
+ },
+ {
+  "id": "shadow",
+  "name": "Shadow Fang",
+  "color": "#c07ef0",
+  "eggAlt": "The dark purple egg with lilac veins and smoke",
+  "about": "The smoky purple egg. Its dragon is deep purple with glowing swirls, and smoke curls off its tail.",
+  "looks": [
+   {
+    "letter": "A",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/a_101.png",
+    "name": "Purple Smoke",
+    "desc": "Purple with glowing lilac swirls and a smoky tail."
+   },
+   {
+    "letter": "B",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/a_102.png",
+    "name": "Purple Smoke",
+    "desc": "Lighter purple, with a tiny wing on the baby."
+   },
+   {
+    "letter": "C",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/a_103.png",
+    "name": "Purple Smoke",
+    "desc": "Glowing cracks like lightning on its legs."
+   },
+   {
+    "letter": "D",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/b_202.png",
+    "name": "Night Sky",
+    "desc": "Darker, with wings full of tiny violet stars."
+   },
+   {
+    "letter": "E",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/b_203.png",
+    "name": "Night Sky",
+    "desc": "Dark purple with purple lightning in its wings."
+   }
+  ]
+ },
+ {
+  "id": "glimmer",
+  "name": "Glimmer Wing",
+  "color": "#ffd54f",
+  "eggAlt": "The shiny golden egg with scales like coins",
+  "about": "The golden egg. Its dragon shines like gold, with curly golden horns.",
+  "looks": [
+   {
+    "letter": "A",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/a_101.png",
+    "name": "Gold Coin",
+    "desc": "Gold scales like coins and a golden plume on its tail."
+   },
+   {
+    "letter": "B",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/a_103.png",
+    "name": "Gold Coin",
+    "desc": "Big see-through golden wings. The baby faces the other way."
+   },
+   {
+    "letter": "C",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/b_202.png",
+    "name": "Sunbeam",
+    "desc": "Pale gold with a sunny plume tail. The baby faces the other way."
+   },
+   {
+    "letter": "D",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/c_502.png",
+    "name": "Feather Tail",
+    "desc": "Gold with a fluffy white feather tuft on its tail."
+   },
+   {
+    "letter": "E",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/c_503.png",
+    "name": "Feather Tail",
+    "desc": "A feather tail and sparkly wings. The baby faces the other way."
+   }
+  ]
+ },
+ {
+  "id": "storm",
+  "name": "Storm Rider",
+  "color": "#4fc3f7",
+  "eggAlt": "The blue egg with glowing yellow lightning cracks",
+  "about": "The thunder egg with lightning cracks. Its dragon has lightning on its scales and lightning-bolt horns.",
+  "looks": [
+   {
+    "letter": "A",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/a_101.png",
+    "name": "Teal Thunder",
+    "desc": "Teal with glowing lightning cracks and yellow lightning horns."
+   },
+   {
+    "letter": "B",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/a_102.png",
+    "name": "Teal Thunder",
+    "desc": "Lightning in its wings and a glowing arrow tail."
+   },
+   {
+    "letter": "C",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/a_103.png",
+    "name": "Teal Thunder",
+    "desc": "Big teal wings with lightning."
+   },
+   {
+    "letter": "D",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/b_202.png",
+    "name": "Night Storm",
+    "desc": "Deep blue with yellow lightning marks."
+   },
+   {
+    "letter": "E",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/b_203.png",
+    "name": "Night Storm",
+    "desc": "Dark blue with a lightning bolt on its chest."
+   }
+  ]
+ }
+]

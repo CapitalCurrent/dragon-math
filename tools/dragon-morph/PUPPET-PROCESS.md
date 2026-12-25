@@ -87,7 +87,7 @@ Ask for the go-ahead, and get **one approval per step**. Each step ends on a pag
   The page builder is `work/frost-puppet/page/build_page.py`.
 - **The other five dragons (12/25, Ryan's go for step 1 only):** `puppet/looks/make_sheets.sh` holds every
   prompt and seed. The pose is written out: "standing upright on two strong hind legs with the two front legs
-  held up in front of the chest like little arms". 72 sheets were made and 26 passed the checks. The page
+  held up in front of the chest like little arms". 60 sheets were made and 26 passed the checks. The page
   "Pick the dragons for the other eggs" (https://claude.ai/artifact/NLLEcT11cVtqHkiimSZ8Tn, slug
   `acc2e5b4-1f5b-46a7-8506-60d8db0036dd`) saves `picks/<id>-look` for ember, stone, shadow, glimmer and
   storm. To rebuild it, copy `puppet/looks/build_page.py`, `template.html` and `picks.json` into

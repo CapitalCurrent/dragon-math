@@ -1,0 +1,206 @@
+{
+ "key": "look2",
+ "intro": "Round 2! You picked a look for every egg, and asked for two changes: <b>every dragon has wings at every age</b>, even the baby, and Shadow Fang's baby gets <b>smooth, stubby horns</b>. Here is each look you picked, drawn again. Your first pick is at the top of each egg, with what changed. Tap a picture to see it big, press <b>This one!</b> on the best new one, then use the notes box under each egg to approve it or say what should change.",
+ "dragons": [
+  {
+   "id": "ember",
+   "name": "Ember Drake",
+   "color": "#ff7a45",
+   "about": "The lava egg glows like a cooling volcano. Its dragon is made of black lava rock with glowing cracks, and there is no fire on its tail.",
+   "eggAlt": "The lava egg, dark with glowing orange cracks",
+   "first": {
+    "letter": "F",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/f_407.png",
+    "name": "Obsidian"
+   },
+   "changes": [
+    "Wings at every age, two of them showing. In your first pick the baby had none."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/w_704.png",
+     "name": "Obsidian",
+     "desc": "All four have two wings, and the grown-up's are the widest."
+    },
+    {
+     "letter": "B",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/x_706.png",
+     "name": "Obsidian",
+     "desc": "Two wings at every age, with brighter lava on the belly."
+    },
+    {
+     "letter": "C",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/x_708.png",
+     "name": "Obsidian",
+     "desc": "The baby faces you and spreads both wings."
+    },
+    {
+     "letter": "D",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/w_703.png",
+     "name": "Obsidian",
+     "desc": "Big round baby head, wings on all four."
+    }
+   ]
+  },
+  {
+   "id": "stone",
+   "name": "Stone Tail",
+   "color": "#9ccc65",
+   "about": "The mossy stone egg. Its dragon is made of stone, with moss growing on its back and a boulder on the end of its tail.",
+   "eggAlt": "The grey stone egg with green moss and vines",
+   "first": {
+    "letter": "A",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/a_101.png",
+    "name": "Mossy Boulder"
+   },
+   "changes": [
+    "Wings at every age. In your first pick the baby and the kid had none."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/w_702.png",
+     "name": "Mossy Boulder",
+     "desc": "Rocky wings on all four, even the baby."
+    },
+    {
+     "letter": "B",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/w_704.png",
+     "name": "Mossy Boulder",
+     "desc": "Wings on all four; the most moss on the grown-up."
+    },
+    {
+     "letter": "C",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/x_706.png",
+     "name": "Mossy Boulder",
+     "desc": "Wings on all four, with vines round the neck."
+    },
+    {
+     "letter": "D",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/x_708.png",
+     "name": "Mossy Boulder",
+     "desc": "The baby faces you and spreads both wings."
+    }
+   ]
+  },
+  {
+   "id": "shadow",
+   "name": "Shadow Fang",
+   "color": "#c07ef0",
+   "about": "The smoky purple egg. Its dragon is deep purple with glowing swirls, and smoke curls off its tail.",
+   "eggAlt": "The dark purple egg with lilac veins and smoke",
+   "first": {
+    "letter": "E",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/b_203.png",
+    "name": "Night Sky"
+   },
+   "changes": [
+    "Two wings showing at every age. In your first pick only the grown-up had two.",
+    "The baby's horns are smooth and stubby, not lumpy."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/w_703.png",
+     "name": "Night Sky",
+     "desc": "The baby faces you with both wings out and little stubby horns."
+    },
+    {
+     "letter": "B",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/x_708.png",
+     "name": "Night Sky",
+     "desc": "The baby spreads both wings; every age shows two."
+    },
+    {
+     "letter": "C",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/w_702.png",
+     "name": "Night Sky",
+     "desc": "Two wings from the kid up; the baby's wing is small."
+    }
+   ]
+  },
+  {
+   "id": "glimmer",
+   "name": "Glimmer Wing",
+   "color": "#ffd54f",
+   "about": "The golden egg. Its dragon shines like gold, with curly golden horns.",
+   "eggAlt": "The shiny golden egg with scales like coins",
+   "first": {
+    "letter": "A",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/a_101.png",
+    "name": "Gold Coin"
+   },
+   "changes": [
+    "Two wings showing at every age. In your first pick the baby had only one."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/w_703.png",
+     "name": "Gold Coin",
+     "desc": "Two golden wings at every age, even the baby."
+    },
+    {
+     "letter": "B",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/x_706.png",
+     "name": "Gold Coin",
+     "desc": "The baby faces you with both wings out."
+    },
+    {
+     "letter": "C",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/x_707.png",
+     "name": "Gold Coin",
+     "desc": "Wide golden wings on all four."
+    },
+    {
+     "letter": "D",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/x_708.png",
+     "name": "Gold Coin",
+     "desc": "Two wings on all four, and the tallest grown-up."
+    }
+   ]
+  },
+  {
+   "id": "storm",
+   "name": "Storm Rider",
+   "color": "#4fc3f7",
+   "about": "The thunder egg with lightning cracks. Its dragon has lightning on its scales and lightning-bolt horns.",
+   "eggAlt": "The blue egg with glowing yellow lightning cracks",
+   "first": {
+    "letter": "D",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/b_202.png",
+    "name": "Night Storm"
+   },
+   "changes": [
+    "Wings at every age. In your first pick the baby and the kid had none."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/w_704.png",
+     "name": "Night Storm",
+     "desc": "The baby faces you and spreads both wings."
+    },
+    {
+     "letter": "B",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/x_707.png",
+     "name": "Night Storm",
+     "desc": "Two wings at every age, with yellow lightning in them."
+    },
+    {
+     "letter": "C",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/w_702.png",
+     "name": "Night Storm",
+     "desc": "Big wings on all four. The baby faces the other way."
+    },
+    {
+     "letter": "D",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/x_706.png",
+     "name": "Night Storm",
+     "desc": "Wings on all four, with a lightning mark on the belly."
+    }
+   ]
+  }
+ ]
+}

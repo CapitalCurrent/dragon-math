@@ -92,6 +92,20 @@ Ask for the go-ahead, and get **one approval per step**. Each step ends on a pag
   `acc2e5b4-1f5b-46a7-8506-60d8db0036dd`) saves `picks/<id>-look` for ember, stone, shadow, glimmer and
   storm. To rebuild it, copy `puppet/looks/build_page.py`, `template.html` and `picks.json` into
   `work/looks/page/` and run it there. It writes next to itself.
+- **Round 2 (12/25): WINGS AT EVERY AGE.** Iona's picks were ember F, stone A, shadow E, glimmer A and storm D,
+  but Ryan and Iona then asked that every dragon has wings at every age, two of them showing: in the picks the
+  babies (and the stone and storm kids) had none, and the side view hid the far wing. The baby's "tiny wing
+  nubs" in `core` gets dropped by Z-Image. `core2` asks for "two small wings" on the baby and adds "Every one
+  of the four dragons has TWO wings, even the tiny baby: the near wing and the far wing both raised up behind
+  its back in a V shape"; the negative adds "wingless, no wings, one wing, single wing, missing wing". With it,
+  28 of 40 sheets had wings at all four ages, fewer showed two at every age (`make_sheets.sh round2`, labels
+  w/x, seeds 701-708); 19 went on the page. It also turns
+  some babies to face you with both wings spread. The Shadow Fang baby asks for "two short smooth stubby
+  rounded horn nubs" (Iona: less lumpy, more stubby). Check every age for wings, not only the grown-up.
+- **The round-2 page** = the same artifact, built from `puppet/looks/picks2.json` (key `look2`): each egg shows
+  the first pick, what changed, the new looks, and a notes box (Approve / Needs changes + a note) under each
+  egg that saves `review/<id>-look2` = {verdict, note, at}. Picks save `picks/<id>-look2`. The page reads both
+  with one live `onSnapshot` each (the one-off reads of round 1 showed nothing when Ryan went back).
 
 ### 2. Paint each age big, in the same pose (≈ ½ session per age)
 1. **Cut the age from the sheet**, using SAM 2.1 tap points (CPU, ~5 s):

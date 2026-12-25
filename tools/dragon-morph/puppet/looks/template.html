@@ -44,6 +44,25 @@ nav a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 button.pick{font:600 20px/1 Fredoka,Nunito,sans-serif;min-height:52px;padding:0 26px;border-radius:999px;border:0;background:var(--ink);color:#101320;cursor:pointer;flex:none}
 .look.on button.pick{background:var(--c)}
 button.pick:focus-visible,.pic:focus-visible,#close:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.first{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(12px,2.4vw,24px);align-items:center;margin:0 0 clamp(16px,3vw,28px);padding:clamp(10px,1.6vw,16px);border:2px dashed var(--line);border-radius:18px}
+.first .pic{cursor:zoom-in}
+.first p{margin:0;color:var(--soft)}
+.first b{color:var(--ink)}
+.first ul{margin:8px 0 0;padding-left:1.2em;color:var(--soft)}
+.first li b{color:var(--c)}
+.notes{margin-top:clamp(18px,3vw,28px);background:var(--card);border-radius:18px;padding:clamp(12px,2vw,20px);display:grid;gap:12px}
+.notes h3{font-size:22px;color:var(--c)}
+.notes p{margin:0;color:var(--soft)}
+.say{display:flex;flex-wrap:wrap;gap:10px}
+.say button{font:600 18px/1 Fredoka,Nunito,sans-serif;min-height:52px;padding:0 22px;border-radius:999px;border:2px solid var(--line);background:#0b0c12;color:var(--ink);cursor:pointer}
+.say button[aria-pressed="true"][data-v="approve"]{background:var(--c);border-color:var(--c);color:#101320}
+.say button[aria-pressed="true"][data-v="change"]{background:#ffd27a;border-color:#ffd27a;color:#101320}
+.notes label{display:grid;gap:6px;color:var(--soft);font-size:15px}
+.notes textarea{width:100%;min-height:84px;resize:vertical;border-radius:12px;border:1px solid var(--line);background:#0b0c12;color:var(--ink);font:16px/1.45 Nunito,sans-serif;padding:10px 12px}
+.notes .st{min-height:1.4em;font-size:15px;font-weight:700;color:var(--c)}
+.say button:focus-visible,.notes textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.saved{margin:14px 0 0;font-weight:700;color:var(--soft);min-height:1.5em}
+@media(max-width:640px){.first{grid-template-columns:1fr}}
 .next{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 56px;color:var(--soft);border-top:1px solid var(--line)}
 .next h2{font-size:24px;color:var(--ink);margin-bottom:8px}
 #box{position:fixed;inset:0;background:rgba(5,6,10,.95);display:none;flex-direction:column;z-index:5}
@@ -58,7 +77,8 @@ button.pick:focus-visible,.pic:focus-visible,#close:focus-visible{outline:3px so
 <body>
 <header class="top">
   <h1>Who hatches from the other eggs?</h1>
-  <p>Frost Wing has her dragon now. Here are ideas for the other five eggs. Each picture shows one dragon as a baby, a kid, a teen and a grown-up. Tap a picture to see it big, and press <b>This one!</b> on your favourite for each egg. You can pick for one egg or all five, and change your mind any time.</p>
+  <p>__INTRO__</p>
+  <p class="saved" id="saved" aria-live="polite"></p>
 </header>
 <nav aria-label="The eggs"><div class="in" id="tabs"></div></nav>
 <main id="dragons"></main>
@@ -89,6 +109,10 @@ button.pick:focus-visible,.pic:focus-visible,#close:focus-visible{outline:3px so
             <div class="status" id="status-${esc(d.id)}" aria-live="polite"></div>
           </div>
         </div>
+        ${d.first ? `<div class="first">
+          <button class="pic" type="button" data-big="${esc(d.first.file)}" aria-label="See your first pick big"><img src="${esc(d.first.file)}" width="${d.first.w}" height="${d.first.h}" alt="${esc(d.name)}, your first pick: the dragon at four ages" loading="lazy"></button>
+          <div><p>Your first pick: <b>${esc(d.first.letter)} · ${esc(d.first.name)}</b>. What changed in the new pictures below:</p><ul>${(d.changes || []).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
+        </div>` : ""}
         <div class="looks">${d.looks.map(c => `
           <article class="look" id="look-${esc(d.id)}-${esc(c.letter)}">
             <button class="pic" type="button" data-big="${esc(c.file)}" aria-label="See ${esc(d.name)} look ${esc(c.letter)} big">
@@ -102,34 +126,65 @@ button.pick:focus-visible,.pic:focus-visible,#close:focus-visible{outline:3px so
             </div>
           </article>`).join('')}
         </div>
+        <div class="notes" data-review="${esc(d.id)}">
+          <h3>Notes for ${esc(d.name)}</h3>
+          <p>When you have picked, is this dragon ready to be made? Approve it, or say what should change.</p>
+          <div class="say" role="group" aria-label="${esc(d.name)}: approve or change">
+            <button type="button" data-v="approve" aria-pressed="false">✅ Approve</button>
+            <button type="button" data-v="change" aria-pressed="false">✏️ Needs changes</button>
+          </div>
+          <label>Notes (Dad can type)<textarea maxlength="800" placeholder="Anything to change, or anything you love"></textarea></label>
+          <div class="st" aria-live="polite"></div>
+        </div>
       </div>
     </section>`).join('');
 
-  const chosen = {};
-  let db = null;
-  const show = (id, letter, saved) => {
+  // Picks save to picks/<egg>-<KEY> (this round's key). One live subscription to the picks fills them back in
+  // whenever the store answers, however slowly (12/25: on going back, the old one-off reads showed nothing).
+  const KEY = '__KEY__';
+  const chosen = {}, tapped = {}, chain = {};
+  let db = null, dbState = 'wait';   // wait | on | off
+  const savedLine = document.getElementById('saved');
+  const nameOf = id => (dragons.find(d => d.id === id) || {}).name || id;
+  const valid = (id, letter) => dragons.some(d => d.id === id && d.looks.some(c => c.letter === letter));
+  const summary = () => {
+    const got = dragons.filter(d => chosen[d.id]).map(d => `${d.name} ${chosen[d.id]}`);
+    savedLine.textContent = got.length ? `Your picks: ${got.join(' · ')}` : '';
+  };
+  const show = (id, letter, how) => {
     chosen[id] = letter;
     for (const el of main.querySelectorAll(`#d-${id} .look`)) el.classList.toggle('on', el.id === `look-${id}-${letter}`);
     for (const b of main.querySelectorAll(`#d-${id} button.pick`)) b.textContent = b.dataset.pick === letter ? 'Picked!' : 'This one!';
     document.getElementById('tick-' + id).textContent = letter ? '✓ ' + letter : '';
-    const st = document.getElementById('status-' + id);
-    if (!letter) { st.textContent = ''; return; }
-    st.textContent = saved === false
-      ? `You picked ${letter}! Tell your dad "${letter}" so he can tell Claude.`
-      : `You picked ${letter}! Claude will see it.`;
+    document.getElementById('status-' + id).textContent =
+      how === 'local' ? `You picked ${letter}! Tell your dad "${letter}" so he can tell Claude.`
+      : how === 'wait' ? `You picked ${letter}! Saving…`
+      : `You picked ${letter}! It is saved, and Claude will see it.`;
+    summary();
+  };
+  // one write at a time per egg; a newer tap makes an older, unsent one moot
+  const save = (id, letter) => {
+    chain[id] = (chain[id] || Promise.resolve()).then(async () => {
+      if (chosen[id] !== letter) return;
+      try {
+        await db.doc(`picks/${id}-${KEY}`).set({ choice: letter, at: Date.now() });
+        if (chosen[id] === letter) show(id, letter, 'saved');
+      } catch (err) {
+        if (chosen[id] === letter) show(id, letter, 'local');
+      }
+      if (tapped[id] === letter) delete tapped[id];
+    });
   };
 
-  main.addEventListener('click', async e => {
+  main.addEventListener('click', e => {
     const pic = e.target.closest('[data-big]');
     if (pic) { big.src = pic.dataset.big; big.alt = pic.getAttribute('aria-label'); box.classList.add('open'); document.getElementById('close').focus(); return; }
     const b = e.target.closest('[data-pick]');
     if (!b) return;
     const id = b.dataset.dragon, letter = b.dataset.pick;
-    show(id, letter, db ? undefined : false);
-    if (db) {
-      try { await db.doc(`picks/${id}-look`).set({ choice: letter, at: Date.now() }); show(id, letter, true); }
-      catch (err) { show(id, letter, false); }
-    }
+    tapped[id] = letter;
+    show(id, letter, dbState === 'off' ? 'local' : 'wait');
+    if (db) save(id, letter);   // still connecting: saved once the store is there (below)
   });
   const shut = () => box.classList.remove('open');
   document.getElementById('close').addEventListener('click', shut);
@@ -138,15 +193,99 @@ button.pick:focus-visible,.pic:focus-visible,#close:focus-visible{outline:3px so
 
   addEventListener('claude:export', e => e.detail.setRows('#dragons', dragons.flatMap(d => d.looks.map(c => ({ Egg: d.name, Look: c.letter, Name: c.name, Picked: chosen[d.id] === c.letter ? 'yes' : '' })))));
 
-  (async () => {
-    try {
-      db = await (window.claude?.use ? window.claude.use('db') : null);
-      if (!db) return;
-      for (const d of dragons) {
-        const snap = await db.doc(`picks/${d.id}-look`).get();
-        if (snap.exists && !chosen[d.id]) show(d.id, snap.data().choice, true);
+  // Notes under each dragon (Ryan 12/25): Approve / Needs changes + a note, saved to review/<egg>-<KEY>
+  // = {verdict: approve|change|'', note, at}. A note saves 0.9 s after the last key.
+  const review = {}, rTouched = {}, rChain = {}, rTimer = {};
+  const card = id => main.querySelector(`.notes[data-review="${id}"]`);
+  const rStatus = (id, t) => { card(id).querySelector('.st').textContent = t; };
+  const paintR = id => {
+    const c = card(id), r = review[id] || {};
+    c.querySelectorAll('.say button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === r.verdict)));
+    const ta = c.querySelector('textarea');
+    if (document.activeElement !== ta && ta.value !== (r.note || '')) ta.value = r.note || '';
+  };
+  const saveR = id => {
+    if (!db) { rStatus(id, dbState === 'off' ? 'Saved on this screen only. Tell your dad, so he can tell Claude.' : 'Saving…'); return; }
+    rChain[id] = (rChain[id] || Promise.resolve()).then(async () => {
+      const r = review[id] || {};
+      rStatus(id, 'Saving…');
+      try {
+        await db.doc(`review/${id}-${KEY}`).set({ verdict: r.verdict || '', note: r.note || '', at: Date.now() });
+        rStatus(id, 'Saved. Claude will see it.');
+      } catch (err) { rStatus(id, 'Could not save. Tell your dad, so he can tell Claude.'); }
+    });
+  };
+  main.addEventListener('click', e => {
+    const b = e.target.closest('.notes .say button');
+    if (!b) return;
+    const id = b.closest('.notes').dataset.review;
+    const was = (review[id] || {}).verdict;
+    review[id] = { ...(review[id] || {}), verdict: was === b.dataset.v ? '' : b.dataset.v };
+    rTouched[id] = true;
+    paintR(id);
+    saveR(id);
+  });
+  main.addEventListener('input', e => {
+    const ta = e.target.closest('.notes textarea');
+    if (!ta) return;
+    const id = ta.closest('.notes').dataset.review;
+    review[id] = { ...(review[id] || {}), note: ta.value };
+    rTouched[id] = true;
+    rStatus(id, '');
+    clearTimeout(rTimer[id]);
+    rTimer[id] = setTimeout(() => saveR(id), 900);
+  });
+  const startReview = () => {
+    for (const id of Object.keys(rTouched)) saveR(id);   // answers given while it was connecting
+    db.collection('review').onSnapshot(qs => {
+      for (const doc of qs.docs) {
+        const m = /^([a-z]+)-(.+)$/.exec(doc.id);
+        if (!m || m[2] !== KEY || !card(m[1]) || rTouched[m[1]]) continue;   // this screen's own answer wins
+        const d = doc.data() || {};
+        review[m[1]] = { verdict: String(d.verdict || ''), note: String(d.note || '') };
+        paintR(m[1]);
       }
+    }, () => {});
+  };
+
+  (async () => {
+    savedLine.textContent = 'Loading your picks…';
+    try {
+      const timer = new Promise(r => setTimeout(() => r(null), 10000));
+      db = await Promise.race([window.claude?.use ? window.claude.use('db') : null, timer]);
     } catch (err) { db = null; }
+    if (!db) {
+      dbState = 'off';
+      for (const id of Object.keys(rTouched)) saveR(id);
+      for (const id of Object.keys(chosen)) show(id, chosen[id], 'local');
+      summary();
+      if (!savedLine.textContent) savedLine.textContent = 'This screen can’t load your saved picks. They are still safe, and Claude can see them.';
+      return;
+    }
+    dbState = 'on';
+    startReview();
+    for (const id of Object.keys(tapped)) save(id, tapped[id]);   // taps made while it was connecting
+    let heard = false;
+    const late = setTimeout(() => {
+      if (!heard && !Object.keys(chosen).length) savedLine.textContent = 'Still loading your picks. They are safe.';
+    }, 10000);
+    db.collection('picks').onSnapshot(qs => {
+      if (!qs.metadata.fromCache) { heard = true; clearTimeout(late); }
+      for (const doc of qs.docs) {
+        const m = /^([a-z]+)-(.+)$/.exec(doc.id);
+        if (!m || m[2] !== KEY) continue;
+        const id = m[1], letter = (doc.data() || {}).choice;
+        if (!valid(id, letter)) continue;
+        if (tapped[id] && tapped[id] !== letter) continue;   // a newer tap on this screen is still saving
+        if (chosen[id] !== letter || document.getElementById('status-' + id).textContent === '') show(id, letter, 'saved');
+      }
+      summary();
+      if (!savedLine.textContent && !heard) savedLine.textContent = 'Loading your picks…';
+    }, () => {
+      clearTimeout(late);
+      summary();
+      if (!savedLine.textContent) savedLine.textContent = 'This screen can’t load your saved picks right now. They are still safe.';
+    });
   })();
 }
 </script>

@@ -52,6 +52,32 @@ shadow() {
   run shadow a 101 "$C deep royal purple scales with glowing lilac vein patterns, wisps of purple smoke curling off its back and tail tip, a pale lavender belly, glowing violet eyes, tall narrow dark purple bat wings with lilac veins, tall pointed ears, thin sharp straight dark purple horns, two little fangs, an extra long whip tail. $STYLE"
   run shadow b 201 "$C dark plum scales with bright violet glowing markings, smoky wispy edges, a lilac belly, glowing violet eyes, tall purple bat wings with glowing violet veins, tiny purple lightning sparks around it, tall pointed ears, sharp straight dark horns, a long thin tail. $STYLE"
 }
+# ROUND 2 (Ryan + Iona 12/25, after picking): every dragon must have wings at EVERY age, two of them showing
+# (in the picks, the babies and some young ones had none, and the side view hid the far wing), and the Shadow
+# Fang baby's horns less lumpy, more stubby. Each picked look again, with the wings asked for at every age.
+# Picks: ember F (f_407), stone A (a_101), shadow E (b_203), glimmer A (a_101), storm D (b_202).
+core2() { # like core, but the baby and the young one have real wings too
+  echo "character design sheet of ONE $1 dragon at four ages standing in a row from left to right on the same ground line, each clearly bigger and older than the last: a tiny newborn baby hatchling with an oversized round head, huge eyes, stubby little legs, two small wings and $2; a chubby young dragon with two wings and $3; a lean teenage dragon with two longer wings and $4; a large majestic adult with two huge wings and $5. All four are clearly the same dragon with the same colours and markings. $POSE Every one of the four dragons has TWO wings, even the tiny baby: the near wing and the far wing both raised up behind its back in a V shape, so both wings show at every age."
+}
+NOWING="wingless, no wings, one wing, single wing, missing wing"
+round2() {
+  NOFIRE="flame on the tail, fire on the tail tip, burning tail, orange skin, cream belly, pokemon"
+  C=$(core2 "lava rock" "two little black horn buds" "short black horns that curl forward" "growing black horns that curl forward" "big black horns that curl forward like a ram")
+  L="dark obsidian-black glossy scales with a pattern of glowing red-orange lava cells like a cracked lava egg, a dark red belly with glowing orange cracks, wide dark red wings with black edges and glowing veins, swept-back black horns, a crest of short black rock spikes, a long tail ending in a black arrowhead spade, smoke curling from the nostrils."
+  run ember w 701 "$C $L $STYLE" "$NOFIRE, $NOWING"; run ember x 705 "$C $L $STYLE" "$NOFIRE, $NOWING"
+  C=$(core2 "earth" "two little blunt stone horn bumps" "short blunt stone horns" "sturdy blunt grey stone horns" "thick blunt grey stone horns")
+  L="grey speckled stone-textured scales pitted like a river rock, patches of soft green moss with little trailing vines and tiny leaves growing on the back, shoulders and tail, a mossy green belly, rocky wings with brown-red wing skin, short blunt grey stone horns, jagged rock plates along the spine, a heavy round boulder club on the tail tip."
+  run stone w 701 "$C $L $STYLE" "$NOWING"; run stone x 705 "$C $L $STYLE" "$NOWING"
+  C=$(core2 "shadow" "two short smooth stubby rounded horn nubs" "short smooth curved dark purple horns" "longer smooth curved dark purple horns" "long smooth curved dark purple horns")
+  L="dark plum-black scales with bright glowing violet spots and markings, a pale lilac belly, glowing violet eyes, purple bat wings with purple lightning glowing in the wing skin, tall pointed ears, a long thin tail that ends in a curl of purple smoke."
+  run shadow w 701 "$C $L $STYLE" "$NOWING, lumpy horns, knobbly horns, ridged horns, bumpy horns"; run shadow x 705 "$C $L $STYLE" "$NOWING, lumpy horns, knobbly horns, ridged horns, bumpy horns"
+  C=$(core2 "golden light" "two tiny spiral horn buds" "short spiral golden horns" "growing spiral golden horns" "tall elegant spiral golden horns")
+  L="shining golden scales like overlapping gold coins, a cream-white belly, golden wings, a feathery golden crest down the neck, long flowing ear frills, elegant spiral golden horns, a long flowing tail with a feathery plume tip, tiny sparkles around it."
+  run glimmer w 701 "$C $L $STYLE" "$NOWING"; run glimmer x 705 "$C $L $STYLE" "$NOWING"
+  C=$(core2 "storm" "two tiny zigzag horn buds" "short zigzag yellow horns" "growing zigzag lightning-shaped yellow horns" "big zigzag lightning-bolt shaped golden-yellow horns")
+  L="deep sky blue and stormy blue-grey scales with bright yellow lightning stripes, a white-blue belly, dark blue wings with glowing yellow sparks in the wing skin, zigzag yellow lightning horns, bolt spines, a glowing yellow arrow tip on the tail, crackling yellow sparks."
+  run storm w 701 "$C $L $STYLE" "$NOWING"; run storm x 705 "$C $L $STYLE" "$NOWING"
+}
 glimmer() {
   C=$(core "golden light" "two tiny spiral horn buds" "short spiral golden horns" "growing spiral golden horns" "tall elegant spiral golden horns")
   run glimmer a 101 "$C shining golden scales like overlapping gold coins, a cream-white belly, feathered angel-like white and gold wings, a feathery golden crest down the neck, long flowing ear frills, elegant spiral golden horns, a long flowing tail with a feathery plume tip, tiny sparkles around it. $STYLE"

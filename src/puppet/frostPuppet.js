@@ -962,8 +962,9 @@ export function createFrostPuppet({ svg, top = null, base, version = '', cave, o
     after(1.0, () => {
       parts.snow.removeAttribute('display');
       const s0 = marks.snow;
-      anim(2.6, u => { marks.snow = lerp(s0, 1, easeIn(u)); parts.snow.setAttribute('opacity', (0.9 * marks.snow).toFixed(3)); });
+      anim(2.6, u => { marks.snow = lerp(s0, 1, easeIn(u)); parts.snow.setAttribute('opacity', marks.snow.toFixed(3)); });
     });
+    after(1.8, () => snowfall(4));   // it keeps snowing a little while the snow settles (Iona 12/25: more snow)
   }
   function gust(b) {
     const [x0, y0, w, h] = seen(), [hx, hy] = heart(), H = height();

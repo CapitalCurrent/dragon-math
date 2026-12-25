@@ -35,6 +35,12 @@
      "name": "Night Sky",
      "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/u_813.png",
      "desc": "The baby has the smallest, smoothest horns."
+    },
+    {
+     "letter": "D",
+     "name": "Night Sky",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/u_816.png",
+     "desc": "Two wings at every age, all four standing tall."
     }
    ]
   },
@@ -121,7 +127,9 @@
    },
    "changes": [
     "Each age is painted big, in the same pose as your pick. This is how it will look in the game.",
-    "The baby now faces the same way as the others, and keeps its glowing arrow tail."
+    "The baby now faces the same way as the others, and keeps its glowing arrow tail.",
+    "The teen's tail has no arrow tip yet: on the sheet it was hidden behind the grown-up's foot.",
+    "The grown-up shows one full wing; its second wing only peeks out behind the shoulder, as on your pick. Want a full second wing? Tap Needs changes and the engine will draw Storm again."
    ],
    "looks": [
     {

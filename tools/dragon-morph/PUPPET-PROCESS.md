@@ -153,6 +153,18 @@ Copy `puppet/round2.html` and swap in the new rig. It is the whole round in the 
 ripples and drops, dust puffs, contact and cast shadows (the light comes from the cave mouth, so shadows
 fall left), and a puddle reflection.
 
+**Standing in the water (Ryan 12/24, v2.10.1: "the egg and nest look like they're floating above the puddle"):**
+- **Trace the puddle from the painting.** The first outline was eyeballed and was off by up to 150 px, so the
+  reflection showed on dry rock and splashes landed on stone. Brighten a crop, draw the outline over it, and
+  check it by eye. The engine's `PUDDLE` (the clip for the reflection) and `WET` (where the water crosses
+  the floor line) come from that trace.
+- **A dark shadow reaching out in front of the feet reads as floating.** Keep contact shadows on the floor
+  line, weaker in water, and draw the reflection over them: in water, the reflection meets the feet.
+- **Things standing in water get a water line:** `puppet/water_line.py public/<dragon>` tints the lowest
+  ~5 cave px of the nest and her toes, and adds a thin glint at the water level. It writes
+  `egg/pile_wet.webp` and `aN/feet_wet.webp`, plus their boxes in `egg.json` and `rig.json`. Re-run it
+  after any re-rig, because `rig_age.py` rewrites `rig.json` without the box.
+
 Make it a **private artifact**. The verdict goes to db doc `verdicts/<dragon>-…`, although Ryan usually
 answers in chat.
 

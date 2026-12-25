@@ -58,3 +58,16 @@ describe('Frost Wing growth (Ryan 12/19: grow a little every answer, never shrin
     }
   });
 });
+
+describe('Frost Wing on the cave floor (Ryan 12/24: the egg and nest looked like they floated above the puddle)', () => {
+  const frost = path.join(__dirname, '..', '..', 'public', 'frost');
+  test('the nest and her feet have water lines, and the pictures are there', () => {
+    const egg = JSON.parse(fs.readFileSync(path.join(frost, 'egg', 'egg.json'), 'utf8'));
+    expect(egg.parts.pile_wet).toBeTruthy();
+    expect(fs.existsSync(path.join(frost, 'egg', 'pile_wet.webp'))).toBe(true);
+    rigs.forEach((r, i) => {
+      expect(r.wet).toEqual(r.parts.base);   // drawn with her body, over the base picture's own box
+      expect(fs.existsSync(path.join(frost, `a${i + 1}`, 'feet_wet.webp'))).toBe(true);
+    });
+  });
+});

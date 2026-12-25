@@ -110,11 +110,14 @@ export function heightAbove(rig, q, point, onHead = true) {
 const EGG = mul(T(NEST - 128 * ES, FLOOR - 395 * ES), S(ES, ES));
 const EGG_MID = at(EGG, [128, 170]);
 export const EGG_TARGET = EGG_MID;
-// the puddle painted on the cave floor: where her feet (or a falling eggshell bit) make a splash, not dust
-const WET = [235, 615];
+// the puddle painted on the cave floor (traced from the painting 12/24; the first outline missed it by up to 150 px):
+// where her feet (or a falling eggshell bit) make a splash, not dust. WET = where the water crosses the floor line.
+const WET = [408, 700];
 const wet = x => x > WET[0] && x < WET[1];
+const wetness = x => clamp((x - WET[0]) / 24) * clamp((WET[1] - x) / 24);   // 0 on the rock, 1 in the water
 const MIR = [1, 0, 0, -1, 0, 2 * FLOOR];   // upside down about the floor line
-const PUDDLE = 'M240 762 L330 752 L600 754 L648 776 L604 803 L432 816 L330 840 L112 846 L100 816 L200 790 Z';
+const PUDDLE = 'M460 768 L560 764 L680 766 L725 772 L722 782 L700 792 L650 800 L628 808 L612 822 L590 838 L560 852 ' +
+  'L520 864 L470 869 L400 871 L330 871 L296 867 L298 840 L316 819 L345 812 L380 806 L404 797 L410 786 L430 776 Z';
 const STAR = 'M0 -7 L1.8 -1.8 L7 0 L1.8 1.8 L0 7 L-1.8 1.8 L-7 0 L-1.8 -1.8 Z';
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -129,6 +132,7 @@ export function assetList(egg, rigs) {
     list.push(`${d}/${n}.webp`, `${d}/${n}_deep.webp`);
     if (n !== 'eye_shut') list.push(`${d}/${n}_glow.webp`);
   }));
+  rigs.forEach((r, i) => { if (r.wet) list.push(`${AGES[i].id}/feet_wet.webp`); });
   return list;
 }
 export function loadFrost(base, version = '') {
@@ -202,17 +206,19 @@ export function createFrostPuppet({ svg, top = null, base, version = '', cave, o
     // reflections in the puddle: the egg and her lower half (body + tail) drawn again upside down about the floor
     // line, clipped to the water. Only what can show in the water is drawn, so it costs a few draws, not a copy of
     // her (an SVG <use> of her live group halved the frame rate on Safari).
-    parts.reflect = el('g', { 'clip-path': url('puddle'), opacity: 0.3 }, svg);
+    // shadows: the moonlight comes in from the cave mouth on the right, so they fall to the left. They sit ON the
+    // floor line (a shadow reaching out in front of the feet reads as something floating above the floor), and the
+    // reflection is drawn over them: in water it is the reflection, not a dark shadow, that meets her feet.
+    parts.eggCast = el('ellipse', { cx: NEST - 70, cy: FLOOR + 2, rx: 150, ry: 11, fill: url('shade'), opacity: 0 }, svg);
+    parts.eggShade = el('ellipse', { cx: NEST + 8, cy: FLOOR - 1, rx: 104, ry: 9, fill: url('contact'), opacity: 0 }, svg);
+    parts.cast = el('ellipse', { cx: NEST, cy: FLOOR + 3, rx: 160, ry: 12, fill: url('shade'), opacity: 0 }, svg);
+    parts.shadow = el('ellipse', { cx: NEST, cy: FLOOR, rx: 160, ry: 12, fill: url('contact'), opacity: 0 }, svg);
+    parts.reflect = el('g', { 'clip-path': url('puddle'), opacity: 0.46 }, svg);
     parts.eggR = el('g', { transform: css(mul(MIR, EGG)) }, parts.reflect);
     img(parts.eggR, 'egg', 'pile_back', E.pile_back);
     parts.shellR = el('g', {}, parts.eggR);
     img(parts.shellR, 'egg', 'shell', E.shell);
     img(parts.eggR, 'egg', 'pile_front', E.pile_front);
-    // shadows: the moonlight comes in from the cave mouth on the right, so they fall to the left
-    parts.eggCast = el('ellipse', { cx: NEST - 70, cy: FLOOR + 8, rx: 150, ry: 15, fill: url('shade'), opacity: 0 }, svg);
-    parts.eggShade = el('ellipse', { cx: NEST + 8, cy: FLOOR + 4, rx: 112, ry: 13, fill: url('contact'), opacity: 0 }, svg);
-    parts.cast = el('ellipse', { cx: NEST, cy: FLOOR + 8, rx: 160, ry: 14, fill: url('shade'), opacity: 0 }, svg);
-    parts.shadow = el('ellipse', { cx: NEST, cy: FLOOR + 5, rx: 160, ry: 16, fill: url('contact'), opacity: 0 }, svg);
     parts.floorFx = el('g', {}, svg);   // ripples, on the water under her
 
     parts.world = el('g', {}, svg);
@@ -223,6 +229,7 @@ export function createFrostPuppet({ svg, top = null, base, version = '', cave, o
     parts.inner = img(parts.shell, 'egg', 'inner', E.inner);
     parts.o = [1, 2, 3].map(k => img(parts.shell, 'egg', 'o' + k, E['o' + k]));
     img(parts.eggG, 'egg', 'pile_front', E.pile_front);
+    if (E.pile_wet) img(parts.eggG, 'egg', 'pile_wet', E.pile_wet);   // the nest's lowest pixels under the water
 
     // each age: the same puppet, cut from its own painting; every part has a deeper-blue twin and a white glow twin
     const dragons = el('g', {}, parts.world);
@@ -242,6 +249,7 @@ export function createFrostPuppet({ svg, top = null, base, version = '', cave, o
       g.wing = el('g', {}, g.body); dual(g.wing, 'wing'); g.sparkWing = el('g', {}, g.wing);
       dual(g.body, 'base'); g.sparkBase = el('g', {}, g.body);
       g.tail = el('g', {}, g.body); dual(g.tail, 'tail');
+      if (rig.wet) g.wet = img(g.body, dir, 'feet_wet', rig.wet, { opacity: 0 });   // her toes under the water
       g.head = el('g', {}, g.body);
       g.maw = el('path', { fill: url('maw') }, g.head);
       dual(g.head, 'head');
@@ -321,8 +329,8 @@ export function createFrostPuppet({ svg, top = null, base, version = '', cave, o
     parts.o.forEach((o, k) => o.setAttribute('opacity', (st.overlay[k] * (k === 2 ? 1 : pulse)).toFixed(3)));
     parts.inner.setAttribute('opacity', (st.inner * pulse).toFixed(3));
     parts.eggG.setAttribute('opacity', st.nest.toFixed(3));
-    parts.eggShade.setAttribute('opacity', (0.8 * st.nest).toFixed(3));
-    parts.eggCast.setAttribute('opacity', (0.5 * st.nest).toFixed(3));
+    parts.eggShade.setAttribute('opacity', (0.55 * st.nest).toFixed(3));
+    parts.eggCast.setAttribute('opacity', (0.42 * st.nest).toFixed(3));
     if (st.age < 0) { parts.shadow.setAttribute('opacity', 0); parts.cast.setAttribute('opacity', 0); return; }
 
     const i = st.age, r = rigs[i], g = ages[i], q2 = grow(i, st.nv);
@@ -365,15 +373,17 @@ export function createFrostPuppet({ svg, top = null, base, version = '', cave, o
     // her shadows: a dark one where her feet touch, and a long soft one cast away from the moonlight.
     // When she hops up they shrink, fade, and the cast one slides further from her.
     const w = (r.bbox[2] - r.bbox[0]) * ks, up = clamp(1 - p.hop / 150, 0.35, 1), al = p.alpha * Math.min(1, p.pop);
+    const wt = wetness(ax);   // in the water her shadow is weaker (the water reflects; the shadow falls on the bottom)
     parts.shadow.setAttribute('cx', (ax - 0.1 * w).toFixed(1));
     parts.shadow.setAttribute('rx', (0.26 * w * (0.6 + 0.4 * up)).toFixed(1));
-    parts.shadow.setAttribute('ry', ((0.04 * w + 4) * (0.6 + 0.4 * up)).toFixed(1));
-    parts.shadow.setAttribute('opacity', (0.85 * al * up).toFixed(3));
+    parts.shadow.setAttribute('ry', ((0.03 * w + 3) * (0.6 + 0.4 * up)).toFixed(1));
+    parts.shadow.setAttribute('opacity', ((0.85 - 0.3 * wt) * al * up).toFixed(3));
     parts.cast.setAttribute('cx', (ax - 0.45 * w - 0.5 * p.hop).toFixed(1));
-    parts.cast.setAttribute('cy', (FLOOR + 10).toFixed(1));
     parts.cast.setAttribute('rx', (0.5 * w).toFixed(1));
-    parts.cast.setAttribute('ry', (0.06 * w + 6).toFixed(1));
-    parts.cast.setAttribute('opacity', (0.5 * al * up).toFixed(3));
+    parts.cast.setAttribute('ry', (0.045 * w + 5).toFixed(1));
+    parts.cast.setAttribute('opacity', ((0.5 - 0.12 * wt) * al * up).toFixed(3));
+    // her toes are under the water only while her feet are down in it
+    if (g.wet) g.wet.setAttribute('opacity', (wt * clamp(1 - p.hop / 3) * p.alpha).toFixed(3));
   }
 
   function setAge(i, nv) {

@@ -189,3 +189,12 @@ export const DRAGONS = {
 };
 
 export const DRAGON_LIST = Object.values(DRAGONS);
+
+// When a skill opens, as a share of the round (0..1). An ultimate (unlocksAt 1) would open on the round's
+// last answer, when the round is already over, so it was never usable: it opens ULTIMATE_LEAD answers before
+// the end instead, fully charged, so there is time to use it (Iona 12/25: "Make sure we can do it before the
+// game ends"). Every other skill opens where it always did.
+export const ULTIMATE_LEAD = 2;
+export const isUltimate = skill => skill.unlocksAt >= 1;
+export const skillOpensAt = (skill, roundSize) =>
+  isUltimate(skill) ? (roundSize - ULTIMATE_LEAD) / roundSize : skill.unlocksAt;

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useReducer, useCallback } from 'react';
-import { DRAGONS } from '../data/dragons';
+import { DRAGONS, skillOpensAt, isUltimate } from '../data/dragons';
 import { MATH_LEVELS, QUESTIONS_PER_ROUND } from '../data/mathLevels';
 import { pickMarkPosition } from '../components/WorldMarks';
 
@@ -48,6 +48,7 @@ const initialState = {
   missQueue: [], // [{ question, delay }] — questions to re-ask after N more correct answers
   worldMarks: [], // persistent marks left on the cave by skill activations
   answerDraft: '', // digits typed so far - shown inside the equation's answer bubble
+  roundDone: false, // the last answer is in: the win screen waits until she has eaten it and any power has played
 };
 
 const REQUEUE_DELAY = 2; // re-ask a missed problem 2 correct answers later
@@ -75,9 +76,11 @@ function reducer(state, action) {
         currentQuestionMissed: false,
         missQueue: [],
         worldMarks: [],
+        roundDone: false,
       };
 
     case 'NEW_QUESTION': {
+      if (state.roundDone) return state;   // the round is over: no next question
       const levelData = getLevelData(state.level);
       // If any miss is ready (delay ≤ 0), re-deal it instead of pulling fresh.
       const readyIdx = state.missQueue.findIndex(m => m.delay <= 0);
@@ -114,25 +117,22 @@ function reducer(state, action) {
       const newProgress = Math.min(1, newScore / roundSize);
       const newStreak = state.streak + 1;
 
-      // Check for new skill unlocks
-      let newSkill = null;
-      if (state.dragon) {
-        const justUnlocked = state.dragon.skills.find(
-          s => newProgress >= s.unlocksAt && !state.unlockedSkills.includes(s.name)
-        );
-        if (justUnlocked) newSkill = justUnlocked;
-      }
+      // Check for new skill unlocks: every skill this answer reached (two can open on one answer in a
+      // 10-answer round); the popup shows the last of them
+      const justUnlocked = (state.dragon?.skills || []).filter(
+        s => newProgress >= skillOpensAt(s, roundSize) && !state.unlockedSkills.includes(s.name)
+      );
+      const newSkill = justUnlocked.length ? justUnlocked[justUnlocked.length - 1] : null;
 
       const isComplete = newScore >= roundSize;
 
-      // Charge all unlocked skills (+1 per correct answer, max 3)
-      const allUnlocked = newSkill
-        ? [...state.unlockedSkills, newSkill.name]
-        : state.unlockedSkills;
+      // Charge all unlocked skills (+1 per correct answer, max 3); an ultimate opens fully charged
+      const allUnlocked = [...state.unlockedSkills, ...justUnlocked.map(s => s.name)];
       const newCharges = { ...state.skillCharges };
       for (const sn of allUnlocked) {
         newCharges[sn] = Math.min(3, (newCharges[sn] || 0) + 1);
       }
+      for (const s of justUnlocked) if (isUltimate(s)) newCharges[s.name] = 3;
 
       // Decrement existing miss-queue delays. If this question was missed and
       // isn't itself a re-queue, schedule it to come back in REQUEUE_DELAY turns.
@@ -161,7 +161,8 @@ function reducer(state, action) {
         skillCharges: newCharges,
         currentQuestionMissed: false,
         missQueue: newMissQueue,
-        screen: isComplete ? SCREENS.VICTORY : state.screen,
+        // the round is over, but the win screen waits: FINISH_ROUND (v2.11.0, so a power used near the end plays out)
+        roundDone: isComplete,
       };
     }
 
@@ -184,6 +185,7 @@ function reducer(state, action) {
       return { ...state, eating: true, mouthOpen: true };
 
     case 'USE_SKILL': {
+      if (state.roundDone) return state;
       const skill = action.skill;
       const charges = { ...state.skillCharges, [skill.name]: 0 };
       // Leave a persistent mark on the cave at a zone-aware random position
@@ -208,6 +210,11 @@ function reducer(state, action) {
         worldMarks: trimmed,
       };
     }
+
+    // the win screen, once the last number is eaten and any power has played (GameScreen / FrostScene decide when)
+    case 'FINISH_ROUND':
+      if (!state.roundDone) return state;
+      return { ...state, roundDone: false, screen: SCREENS.VICTORY, activeSkill: null, activePower: null };
 
     case 'CLEAR_ACTIVE_SKILL':
       return { ...state, activeSkill: null };
@@ -243,10 +250,11 @@ function reducer(state, action) {
       const p = Math.max(0, Math.min(1, action.progress));
       // Recalculate unlocked skills for this progress
       const skills = state.dragon?.skills || [];
-      const unlocked = skills.filter(s => p >= s.unlocksAt).map(s => s.name);
+      const roundSize = getQuestionsForLevel(state.level);
+      const unlocked = skills.filter(s => p >= skillOpensAt(s, roundSize)).map(s => s.name);
       const charges = {};
       for (const sn of unlocked) charges[sn] = 3;
-      const slotCount = Math.round(p * getQuestionsForLevel(state.level));
+      const slotCount = Math.round(p * roundSize);
       return {
         ...state,
         progress: p,
@@ -298,6 +306,7 @@ export function GameProvider({ children }) {
     selectDragon,
     submitAnswer,
     dispatch,
+    roundSize: getQuestionsForLevel(state.level),
     accuracy: state.questionsAnswered > 0
       ? Math.round((state.correctAnswers / state.questionsAnswered) * 100)
       : 100,
@@ -317,3 +326,5 @@ export function useGame() {
 }
 
 export { SCREENS };
+// for the tests: the round rules without React
+export { reducer as gameReducer, initialState as gameInitialState };

@@ -270,7 +270,8 @@ const ELEMENT_EFFECTS = {
   storm: StormBlastFx,
 };
 
-function SkillBlast({ skill, dragon, dispatch }) {
+// nameOnly: the Frost Wing performs her powers herself, in her cave (v2.11.0): just the name shows
+function SkillBlast({ skill, dragon, dispatch, nameOnly = false }) {
   const colors = dragon?.colors || {};
   const element = dragon?.id;
 
@@ -295,10 +296,10 @@ function SkillBlast({ skill, dragon, dispatch }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
     >
-      <ElementEffect colors={colors} skill={skill} />
+      {!nameOnly && <ElementEffect colors={colors} skill={skill} />}
 
       {/* Skill icon — emerges late so the unique effect has time to register first */}
-      <motion.div
+      {!nameOnly && <motion.div
         style={{
           position: 'absolute', left: '50%', top: iconTop,
           fontSize: 110, transform: 'translate(-50%, -50%)',
@@ -313,14 +314,14 @@ function SkillBlast({ skill, dragon, dispatch }) {
         transition={{ duration: 2.6, times: [0, 0.25, 0.4, 0.6, 0.85, 1] }}
       >
         {skill.icon}
-      </motion.div>
+      </motion.div>}
 
       {/* Skill name text */}
       <motion.div
         style={{
-          position: 'absolute', left: '50%', top: '62%',
+          position: 'absolute', left: '50%', top: nameOnly ? '15%' : '62%',
           transform: 'translate(-50%, -50%)',
-          fontSize: 32, fontWeight: 900,
+          fontSize: nameOnly ? 28 : 32, fontWeight: 900,
           color: colors.accent,
           textShadow: `0 0 18px ${colors.glow}, 0 0 36px ${colors.primary}, 0 2px 6px rgba(0,0,0,0.6)`,
           whiteSpace: 'nowrap',
@@ -337,7 +338,7 @@ function SkillBlast({ skill, dragon, dispatch }) {
 }
 
 export default function GameScreen() {
-  const { dragon, progress, eating, showMerge, mouthOpen, currentQuestion, activeSkill, activePower, newSkill, dispatch } = useGame();
+  const { dragon, progress, eating, showMerge, mouthOpen, currentQuestion, activeSkill, activePower, newSkill, roundDone, dispatch } = useGame();
 
   // Generated POWERS (morph art sets with effect frames): a newly unlocked power performs itself.
   const morphSet = morphSetFor(dragon);
@@ -404,8 +405,19 @@ export default function GameScreen() {
   // real width budget so the box scales down instead of being clipped.
   const dragonMaxWidth = isLandscape ? 340 : isPortrait ? Math.floor(w * 0.96) : Math.min(isWide ? 760 : 600, Math.floor(w * 0.52));
 
+  // the round is over (v2.11.0): the win screen waits until the last number is eaten and any power has played,
+  // so a power used near the end is seen whole (Iona 12/25). The Frost Wing says when she is done.
+  const finishRound = React.useCallback(() => dispatch({ type: 'FINISH_ROUND' }), [dispatch]);
+  const lastWasCounting = currentQuestion?.type === 'counting';
+  useEffect(() => {
+    if (!roundDone || isPuppet(dragon) || activeSkill || activePower) return;
+    const t = setTimeout(finishRound, lastWasCounting ? 2200 : 2800);
+    return () => clearTimeout(t);
+  }, [roundDone, dragon, activeSkill, activePower, lastWasCounting, finishRound]);
+
   if (!dragon) return null;
   const puppet = isPuppet(dragon);
+
   const rowLayout = isLandscape || isWide;
   // the puppet's name changes when she changes (the hatch, each frost swirl), not when the answer is typed
   const stageIndex = puppet ? frostAge + 1 : Math.min(4, Math.floor(progress * 5));
@@ -453,11 +465,12 @@ export default function GameScreen() {
       {/* Full-bleed cave background (the Frost Wing's cave has her in it) */}
       {puppet
         ? <FrostScene progress={progress} eating={eating} showMerge={showMerge} label={flyLabel} activeSkill={activeSkill}
+            roundDone={roundDone} onRoundDone={finishRound}
             questionRef={questionRef} stageRef={stageRef} hudRef={hudRef} rowLayout={rowLayout} onAge={setFrostAge} />
         : <CaveBackground dragon={dragon} />}
 
-      {/* Persistent marks left by skill activations (scorch, frost, rubble, etc.) */}
-      <WorldMarks />
+      {/* Persistent marks left by skill activations (scorch, frost, rubble, etc.); the Frost Wing leaves her own in her cave */}
+      {!puppet && <WorldMarks />}
 
       {/* Ambient background particles */}
       <AmbientParticles color={dragon.colors.glow + '40'} count={20} />
@@ -524,6 +537,7 @@ export default function GameScreen() {
             skill={activeSkill}
             dragon={dragon}
             dispatch={dispatch}
+            nameOnly={puppet}
           />
         )}
       </AnimatePresence>

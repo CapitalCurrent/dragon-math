@@ -141,7 +141,9 @@ function MorphSprite({ dragon, set, progress, size, maxWidth, chomping, mouthRef
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [power]);
-  const performing = fxK >= 0;
+  // the power can end (activePower cleared) one render before fxK resets: never draw a frame without it
+  // (LIVE crash on Ember, "null is not an object (evaluating 'power.frame')": the page went blank; found 12/25)
+  const performing = fxK >= 0 && !!power && !!power.fx && fxK < power.fx.length;
   const { glow } = dragon.colors;
   const eggFrames = set.frames.filter(f => f.kind === 'egg');
 

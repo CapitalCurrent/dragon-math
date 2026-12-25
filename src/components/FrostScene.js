@@ -22,6 +22,7 @@ const answersFor = progress => Math.round(Math.min(1, Math.max(0, progress || 0)
 
 export default function FrostScene({
   mode = 'game', progress = 0, eating = false, showMerge = false, label = '', activeSkill = null,
+  roundDone = false, onRoundDone,
   questionRef, stageRef, hudRef, rowLayout = false, onAge, size = 420,
 }) {
   const svgRef = useRef(null);
@@ -34,6 +35,8 @@ export default function FrostScene({
   const fed = useRef(n);   // the answer she was last told about
   const onAgeRef = useRef(onAge);
   onAgeRef.current = onAge;
+  const onRoundDoneRef = useRef(onRoundDone);
+  onRoundDoneRef.current = onRoundDone;
 
   // the engine: one per mount (StrictMode mounts twice in development: the first is destroyed cleanly)
   useEffect(() => {
@@ -131,10 +134,28 @@ export default function FrostScene({
     if (n !== fed.current) { fed.current = n; if (eng.current) eng.current.jump(n); }
   }, [mode, n, showMerge, eating]);
 
-  // a skill: she roars and beats her wings while the game's ice blast plays
+  // a skill: she performs that power herself, in her cave, and it leaves its own mark (v2.11.0; Iona picked
+  // them on the powers page 12/25). If she cannot (not loaded yet) she roars.
   useEffect(() => {
-    if (mode === 'game' && activeSkill && eng.current) eng.current.roar();
+    if (mode !== 'game' || !activeSkill || !eng.current) return;
+    if (!eng.current.power(activeSkill.name)) eng.current.roar();
   }, [mode, activeSkill]);
+
+  // the round is over: the win screen waits until she has eaten the last number and finished any power (v2.11.0)
+  useEffect(() => {
+    if (mode !== 'game' || !roundDone) return;
+    const t0 = Date.now();
+    let quiet = 0;
+    const id = setInterval(() => {
+      const s = eng.current && eng.current.state();
+      quiet = !s || (s.n >= nRef.current && !s.busy && !s.jobs) ? quiet + 1 : 0;
+      if (quiet >= 4 || Date.now() - t0 > 12000) {   // still for 0.8 s (or 12 s at most)
+        clearInterval(id);
+        if (onRoundDoneRef.current) onRoundDoneRef.current();
+      }
+    }, 200);
+    return () => clearInterval(id);
+  }, [mode, roundDone]);
 
   if (mode === 'victory') {
     return (

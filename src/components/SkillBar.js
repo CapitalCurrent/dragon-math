@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '../context/GameContext';
+import { skillOpensAt } from '../data/dragons';
 
 const CHARGE_NEEDED = 3;
 
@@ -90,7 +91,7 @@ function ChargePips({ charge, maxCharge, colors }) {
 // compact: one row of smaller buttons that never wraps (the Frost Wing's phone layout keeps a fixed-height row,
 // so the cave above it never has to re-frame when a skill appears)
 export default function SkillBar({ compact = false }) {
-  const { dragon, unlockedSkills, progress, skillCharges, activeSkill, showMerge, dispatch } = useGame();
+  const { dragon, unlockedSkills, progress, skillCharges, activeSkill, showMerge, dispatch, roundSize } = useGame();
   if (!dragon) return null;
 
   const handleSkillClick = (skill) => {
@@ -104,7 +105,7 @@ export default function SkillBar({ compact = false }) {
     <div className={compact ? 'flex flex-nowrap items-start justify-center gap-2' : 'flex flex-wrap items-start justify-center gap-3 px-4'}>
       {dragon.skills.map((skill) => {
         const unlocked = unlockedSkills.includes(skill.name);
-        const upcoming = !unlocked && progress >= skill.unlocksAt - 0.15;
+        const upcoming = !unlocked && progress >= skillOpensAt(skill, roundSize) - 0.15;
         const charge = skillCharges[skill.name] || 0;
         const isCharged = charge >= CHARGE_NEEDED;
         const isActive = activeSkill?.name === skill.name;

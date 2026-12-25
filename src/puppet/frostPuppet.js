@@ -116,8 +116,11 @@ const WET = [408, 700];
 const wet = x => x > WET[0] && x < WET[1];
 const wetness = x => clamp((x - WET[0]) / 24) * clamp((WET[1] - x) / 24);   // 0 on the rock, 1 in the water
 const MIR = [1, 0, 0, -1, 0, 2 * FLOOR];   // upside down about the floor line
-const PUDDLE = 'M460 768 L560 764 L680 766 L725 772 L722 782 L700 792 L650 800 L628 808 L612 822 L590 838 L560 852 ' +
+export const PUDDLE = 'M460 768 L560 764 L680 766 L725 772 L722 782 L700 792 L650 800 L628 808 L612 822 L590 838 L560 852 ' +
   'L520 864 L470 869 L400 871 L330 871 L296 867 L298 840 L316 819 L345 812 L380 806 L404 797 L410 786 L430 776 Z';
+// the puddle's soft edge (tools/dragon-morph/puppet/puddle_mask.py, from PUDDLE): the reflections fade out at the
+// water's edge instead of being cut by a line, and are a little weaker nearer the viewer. Its box, cave px:
+export const PUDDLE_BOX = { x: 284, y: 752, w: 453, h: 131 };
 const STAR = 'M0 -7 L1.8 -1.8 L7 0 L1.8 1.8 L0 7 L-1.8 1.8 L-7 0 L-1.8 -1.8 Z';
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -133,6 +136,7 @@ export function assetList(egg, rigs) {
     if (n !== 'eye_shut') list.push(`${d}/${n}_glow.webp`);
   }));
   rigs.forEach((r, i) => { if (r.wet) list.push(`${AGES[i].id}/feet_wet.webp`); });
+  list.push('puddle_mask.webp');
   return list;
 }
 export function loadFrost(base, version = '') {
@@ -190,7 +194,8 @@ export function createFrostPuppet({ svg, top = null, base, version = '', cave, o
       <linearGradient id="${P}fadeT" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#04070d" stop-opacity="0"/><stop offset="1" stop-color="#04070d" stop-opacity="1"/></linearGradient>
       <linearGradient id="${P}fadeL" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#04070d" stop-opacity="0"/><stop offset="1" stop-color="#04070d" stop-opacity="1"/></linearGradient>
       <linearGradient id="${P}fadeR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#04070d" stop-opacity="0"/><stop offset="1" stop-color="#04070d" stop-opacity="1"/></linearGradient>
-      <clipPath id="${P}puddle"><path d="${PUDDLE}"/></clipPath>
+      <mask id="${P}puddle" maskUnits="userSpaceOnUse" x="${PUDDLE_BOX.x}" y="${PUDDLE_BOX.y}" width="${PUDDLE_BOX.w}" height="${PUDDLE_BOX.h}">
+        <image href="${base}/puddle_mask.webp${q}" x="${PUDDLE_BOX.x}" y="${PUDDLE_BOX.y}" width="${PUDDLE_BOX.w}" height="${PUDDLE_BOX.h}" preserveAspectRatio="none"/></mask>
       <linearGradient id="${P}maw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22123a"/><stop offset="1" stop-color="#8a3a62"/></linearGradient>`;
     // past the edges of the painting (a tall phone shows more than the painting): the dark of the cave
     el('rect', { x: -6000, y: -6000, width: 13600, height: 12900, fill: '#04070d' }, svg);
@@ -213,12 +218,18 @@ export function createFrostPuppet({ svg, top = null, base, version = '', cave, o
     parts.eggShade = el('ellipse', { cx: NEST + 8, cy: FLOOR - 1, rx: 104, ry: 9, fill: url('contact'), opacity: 0 }, svg);
     parts.cast = el('ellipse', { cx: NEST, cy: FLOOR + 3, rx: 160, ry: 12, fill: url('shade'), opacity: 0 }, svg);
     parts.shadow = el('ellipse', { cx: NEST, cy: FLOOR, rx: 160, ry: 12, fill: url('contact'), opacity: 0 }, svg);
-    parts.reflect = el('g', { 'clip-path': url('puddle'), opacity: 0.46 }, svg);
-    parts.eggR = el('g', { transform: css(mul(MIR, EGG)) }, parts.reflect);
-    img(parts.eggR, 'egg', 'pile_back', E.pile_back);
-    parts.shellR = el('g', {}, parts.eggR);
+    parts.reflect = el('g', { mask: url('puddle'), opacity: 0.46 }, svg);
+    // the nest meets its reflection where it touches the water (Ryan 12/25: "no gap between the bottom of the rock
+    // nest and the reflection"): the back stones and the shell flip about where the middle of the nest sits on the
+    // water; the front stones' reflection is baked, flipped about each column's own contact (water_line.py).
+    const backLine = (egg.reflect && egg.reflect.back_line) || 395;
+    parts.eggR = el('g', {}, parts.reflect);
+    const eggBackR = el('g', { transform: css(mul(EGG, [1, 0, 0, -1, 0, 2 * backLine])) }, parts.eggR);
+    img(eggBackR, 'egg', 'pile_back', E.pile_back);
+    parts.shellR = el('g', {}, eggBackR);
     img(parts.shellR, 'egg', 'shell', E.shell);
-    img(parts.eggR, 'egg', 'pile_front', E.pile_front);
+    const eggFrontR = el('g', { transform: css(E.pile_front_r ? EGG : mul(MIR, EGG)) }, parts.eggR);
+    img(eggFrontR, 'egg', E.pile_front_r ? 'pile_front_r' : 'pile_front', E.pile_front_r || E.pile_front);
     parts.floorFx = el('g', {}, svg);   // ripples, on the water under her
 
     parts.world = el('g', {}, svg);
@@ -520,7 +531,7 @@ export function createFrostPuppet({ svg, top = null, base, version = '', cave, o
   function burst() {
     st.hatched = true;
     setAge(0, 3);
-    parts.shell.setAttribute('display', 'none');
+    parts.shell.setAttribute('display', 'none'); parts.shellR.setAttribute('display', 'none');
     const [cx, cy] = [128, 200];
     parts.pieces.forEach(p2 => {
       const dx = p2.cx - cx, dy = p2.cy - cy, len = Math.hypot(dx, dy) || 1;
@@ -787,7 +798,7 @@ export function createFrostPuppet({ svg, top = null, base, version = '', cave, o
     sprites.forEach(s => s.node.remove()); sprites.length = 0;
     Object.assign(st, { n: 0, stage: 0, hatched: false, overlay: [0, 0, 0], inner: 0, glow: 0, nest: 1, busy: false, axOff: 0 });
     setAge(-1, 0);
-    parts.shell.removeAttribute('display');
+    parts.shell.removeAttribute('display'); parts.shellR.removeAttribute('display');
     parts.pieces.forEach(p2 => { p2.s = null; p2.g.setAttribute('display', 'none'); });
   }
 
@@ -799,7 +810,7 @@ export function createFrostPuppet({ svg, top = null, base, version = '', cave, o
     st.n = n;
     if (n < 3) { st.stage = n; st.overlay = [[0, 0, 0], [1, 0, 0], [0, 1, 0]][n]; st.inner = [0, 0.2, 0.42][n]; return; }
     st.stage = 3; st.hatched = true;
-    parts.shell.setAttribute('display', 'none');
+    parts.shell.setAttribute('display', 'none'); parts.shellR.setAttribute('display', 'none');
     const i = ageFor(n);
     setAge(i, Math.min(n, 20));
     st.nest = i === 0 ? 1 : 0;

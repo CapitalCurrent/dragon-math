@@ -164,6 +164,16 @@ fall left), and a puddle reflection.
   ~5 cave px of the nest and her toes, and adds a thin glint at the water level. It writes
   `egg/pile_wet.webp` and `aN/feet_wet.webp`, plus their boxes in `egg.json` and `rig.json`. Re-run it
   after any re-rig, because `rig_age.py` rewrites `rig.json` without the box.
+- **A thing resting on water meets its own reflection where it touches** (Ryan 12/25: "there should be no gap
+  between the bottom of the rock nest and the reflection"). Flipping the whole nest about the floor line left a
+  gap of twice each column's height above the floor, because the nest's ring sits further back at its sides.
+  `water_line.py` also bakes `egg/pile_front_r.webp`: the front stones flipped about their own contact curve
+  (each column's lowest pixel, smoothed). The back stones and the shell flip live about `egg.json`
+  `reflect.back_line`, where the middle of the nest sits on the water. The shell's reflection hides when the egg
+  breaks; before 12/25 it stayed, so the water showed a whole egg. A raised tail or toe SHOULD show a gap.
+- **Water fades at its edge:** `puppet/puddle_mask.py` bakes `puddle_mask.webp` from `PUDDLE`. It is a luminance
+  mask that softens the edge and fades toward the viewer, and the engine's `PUDDLE_BOX` must match its printed box
+  (a test checks this). On webkit it costs no more than the hard clip did.
 
 Make it a **private artifact**. The verdict goes to db doc `verdicts/<dragon>-…`, although Ryan usually
 answers in chat.

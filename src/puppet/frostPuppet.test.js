@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { GROW, SPANS, ageFor, grow, heightAbove } from './frostPuppet';
+import { GROW, SPANS, ageFor, grow, heightAbove, assetList, PUDDLE, PUDDLE_BOX } from './frostPuppet';
 
 // her four rigs, as the game serves them (public/frost)
 const rigs = ['a1', 'a2', 'a3', 'a4'].map(a =>
@@ -69,5 +69,25 @@ describe('Frost Wing on the cave floor (Ryan 12/24: the egg and nest looked like
       expect(r.wet).toEqual(r.parts.base);   // drawn with her body, over the base picture's own box
       expect(fs.existsSync(path.join(frost, `a${i + 1}`, 'feet_wet.webp'))).toBe(true);
     });
+  });
+  // Ryan 12/25: "there should be no gap between the bottom of the rock nest and the reflection of it in the water"
+  test('the nest meets its reflection: the front stones flip about their own contact, the rest about the nest middle', () => {
+    const egg = JSON.parse(fs.readFileSync(path.join(frost, 'egg', 'egg.json'), 'utf8'));
+    const r = egg.parts.pile_front_r, f = egg.parts.pile_front;
+    expect(r).toBeTruthy();
+    expect(fs.existsSync(path.join(frost, 'egg', 'pile_front_r.webp'))).toBe(true);
+    // the reflection starts inside the pile's own rows (where its stones touch), not below the floor line (egg px 395)
+    expect(r.y).toBeGreaterThan(f.y);
+    expect(r.y).toBeLessThan(395);
+    expect(egg.reflect.back_line).toBeGreaterThan(339);   // below the back stones' bottoms ...
+    expect(egg.reflect.back_line).toBeLessThan(395);      // ... above the floor line
+  });
+  test('every picture the engine asks for is there (the puddle mask included), and the mask box fits the puddle', () => {
+    assetList(JSON.parse(fs.readFileSync(path.join(frost, 'egg', 'egg.json'), 'utf8')), rigs)
+      .forEach(a => expect([a, fs.existsSync(path.join(frost, a))]).toEqual([a, true]));
+    const pts = [...PUDDLE.matchAll(/[ML]\s*(-?[\d.]+)\s+(-?[\d.]+)/g)].map(m => [+m[1], +m[2]]);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    expect(PUDDLE_BOX).toEqual({ x: Math.floor(Math.min(...xs)) - 12, y: Math.floor(Math.min(...ys)) - 12,
+      w: Math.ceil(Math.max(...xs)) - Math.floor(Math.min(...xs)) + 24, h: Math.ceil(Math.max(...ys)) - Math.floor(Math.min(...ys)) + 24 });
   });
 });

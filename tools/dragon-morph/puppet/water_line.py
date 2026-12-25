@@ -13,10 +13,22 @@ where that part of it meets the water (further back = higher up the picture).
 
 Writes egg/pile_wet.webp (egg px, the egg picture's full canvas) + its box in egg.json parts, and aN/feet_wet.webp
 (the base part's box, so it is drawn with the body) + "wet": box in aN/rig.json.
+
+The nest's reflection (Ryan 12/25: "there should be no gap between the bottom of the rock nest and the reflection
+of it in the water"). A thing resting on water meets its own reflection where it touches the water. Mirroring the
+whole nest about the floor line (egg px 395) left a gap of twice its height above the floor in every column (the
+pile's front stones touch at egg px 342-398: the ring of the nest lies further back at its sides). So:
+  - the front of the pile is mirrored about its own contact curve: each column's lowest pixel, smoothed (the highest
+    bottom over 61 px, then a soft blur) so the crystals stay whole. Baked: egg/pile_front_r.webp, its box in
+    egg.json parts (drawn in the egg's own frame, not flipped).
+  - the back of the pile and the shell (the shell rocks, so it stays live) are mirrored about BACK_LINE: where the
+    middle of the nest meets the water, between the back stones' bottoms (~339) and the front's (~390).
+    egg.json "reflect": {"back_line": BACK_LINE}.
 """
 import json, os, sys
 import numpy as np
 from PIL import Image
+from scipy.ndimage import gaussian_filter1d, minimum_filter1d
 
 WATER = np.array([23, 74, 108], np.float32)      # the painted puddle at the floor line (#174a6c)
 GLINT = np.array([214, 243, 255], np.float32)
@@ -25,6 +37,8 @@ TOUCH = 7.0           # cave px: a foot column whose bottom is this close to the
 GLINT_W = 1.3         # cave px: half-width of the bright line at the water level
 EGG_SCALE = 0.75      # cave px per egg px (frostPuppet.js ES)
 MID_SIZE = [0.225, 0.29, 0.42, 0.57]   # cave px per painting px in the middle of each age (GROW)
+BACK_LINE = 368       # egg px: where the middle of the nest (the shell, the back stones) meets the water
+CONTACT_W, CONTACT_SIG = 61, 14   # egg px: the front's contact curve (highest bottom over W, then a blur)
 
 
 def wet_overlay(alpha, floor_y, depth, touch, glint_w, contact=None):
@@ -93,6 +107,52 @@ def egg(frost):
     print('egg', meta['parts']['pile_wet'], 'columns', int((rgba[..., 3] > 0).any(0).sum()))
 
 
+def contact_curve(alpha):
+    """per column: the row where it meets the water (its lowest opaque pixel), as a smooth curve that never sits
+    more than a pixel below a column's own bottom (so no column shows a gap above its reflection)."""
+    H, W = alpha.shape
+    solid = alpha > 0.5
+    b = np.array([solid[:, x].nonzero()[0].max() if solid[:, x].any() else -1 for x in range(W)], np.float32)
+    has = b >= 0
+    filled = np.where(has, b, b[has].max())
+    return gaussian_filter1d(minimum_filter1d(filled, CONTACT_W), CONTACT_SIG), has
+
+
+def mirror_about(rgba, line, has):
+    """out[y, x] = rgba[2 line(x) - y, x] below the line: the picture upside down about a curve. Bilinear in y."""
+    H, W = rgba.shape[:2]
+    out = np.zeros((H + 200, W, 4), np.float32)
+    ys = np.arange(H + 200, dtype=np.float32)
+    src = rgba.astype(np.float32)
+    for x in range(W):
+        if not has[x]:
+            continue
+        sy = 2 * line[x] - ys
+        ok = (ys > line[x]) & (sy >= 0) & (sy <= H - 1)
+        y0 = np.floor(sy[ok]).astype(int); f = (sy[ok] - y0)[:, None]; y1 = np.minimum(y0 + 1, H - 1)
+        out[ys[ok].astype(int), x] = src[y0, x] * (1 - f) + src[y1, x] * f
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def egg_reflection(frost):
+    d = os.path.join(frost, 'egg')
+    meta = json.load(open(os.path.join(d, 'egg.json'), encoding='utf-8'))
+    W, H = meta['size']
+    p = meta['parts']['pile_front']
+    rgba = np.zeros((H, W, 4), np.uint8)
+    rgba[p['y']:p['y'] + p['h'], p['x']:p['x'] + p['w']] = np.asarray(Image.open(os.path.join(d, 'pile_front.webp')).convert('RGBA'))
+    line, has = contact_curve(rgba[..., 3].astype(np.float32) / 255)
+    r = mirror_about(rgba, line, has)
+    x0, y0, x1, y1 = tight(r)
+    Image.fromarray(r[y0:y1, x0:x1]).save(os.path.join(d, 'pile_front_r.webp'), quality=88, method=6)
+    meta['parts']['pile_front_r'] = {'x': x0, 'y': y0, 'w': x1 - x0, 'h': y1 - y0}
+    meta['reflect'] = {'back_line': BACK_LINE}
+    json.dump(meta, open(os.path.join(d, 'egg.json'), 'w', encoding='utf-8'), indent=1)
+    cols = np.nonzero(has)[0]
+    print('egg reflection', meta['parts']['pile_front_r'], 'contact', round(float(line[cols].min()), 1), '-',
+          round(float(line[cols].max()), 1), 'back_line', BACK_LINE)
+
+
 def age(frost, i):
     d = os.path.join(frost, f'a{i + 1}')
     rig = json.load(open(os.path.join(d, 'rig.json'), encoding='utf-8'))
@@ -109,5 +169,6 @@ def age(frost, i):
 if __name__ == '__main__':
     frost = sys.argv[1]
     egg(frost)
+    egg_reflection(frost)
     for i in range(4):
         age(frost, i)

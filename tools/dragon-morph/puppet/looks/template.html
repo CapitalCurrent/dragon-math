@@ -110,8 +110,8 @@ button.pick:focus-visible,.pic:focus-visible,#close:focus-visible{outline:3px so
           </div>
         </div>
         ${d.first ? `<div class="first">
-          <button class="pic" type="button" data-big="${esc(d.first.file)}" aria-label="See your first pick big"><img src="${esc(d.first.file)}" width="${d.first.w}" height="${d.first.h}" alt="${esc(d.name)}, your first pick: the dragon at four ages" loading="lazy"></button>
-          <div><p>Your first pick: <b>${esc(d.first.letter)} · ${esc(d.first.name)}</b>. What changed in the new pictures below:</p><ul>${(d.changes || []).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
+          <button class="pic" type="button" data-big="${esc(d.first.file)}" aria-label="See your last pick big"><img src="${esc(d.first.file)}" width="${d.first.w}" height="${d.first.h}" alt="${esc(d.name)}, your last pick: the dragon at four ages" loading="lazy"></button>
+          <div><p>Your last pick: <b>${esc(d.first.letter)} · ${esc(d.first.name)}</b>. What changed in the new pictures below:</p><ul>${(d.changes || []).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
         </div>` : ""}
         <div class="looks">${d.looks.map(c => `
           <article class="look" id="look-${esc(d.id)}-${esc(c.letter)}">

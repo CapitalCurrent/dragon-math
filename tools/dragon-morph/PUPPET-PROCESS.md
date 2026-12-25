@@ -106,6 +106,14 @@ Ask for the go-ahead, and get **one approval per step**. Each step ends on a pag
   the first pick, what changed, the new looks, and a notes box (Approve / Needs changes + a note) under each
   egg that saves `review/<id>-look2` = {verdict, note, at}. Picks save `picks/<id>-look2`. The page reads both
   with one live `onSnapshot` each (the one-off reads of round 1 showed nothing when Ryan went back).
+- **Never hand-add a missing part. Redraw the sheet instead (Ryan, 12/25).** Iona picked Shadow C (`w_702`),
+  whose baby showed one wing. A copy of that wing pasted on by code looked wrong twice: first stacked at the
+  same angle as a fan, then turned. Ryan: *"just get the engine to remake this dragon and get our
+  approval."* So `make_sheets.sh shadow3` redraws C's look with "The tiny baby clearly shows BOTH of its small
+  bat wings" (labels y/z, seeds 801-808), and the page asks again (key `look3`). **A mirror flip is fine.** It
+  invents nothing, so the Storm baby, which faced the other way, is flipped (cut only, never the sheet). Check
+  the flipped cut for anything SAM left out: its glowing arrow tail tip was missing, and was added back by
+  colour (yellow pixels near the tail).
 
 ### 2. Paint each age big, in the same pose (≈ ½ session per age)
 1. **Cut the age from the sheet**, using SAM 2.1 tap points (CPU, ~5 s):

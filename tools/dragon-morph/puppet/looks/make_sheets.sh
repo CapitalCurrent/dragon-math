@@ -95,5 +95,26 @@ storm() {
   run storm b 201 "$C deep sky blue and stormy blue-grey scales with bright yellow lightning stripes, a white-blue belly, jagged wings like storm clouds with yellow edges, zigzag yellow lightning horns, bolt spines, a forked tail tip, crackling yellow sparks. $STYLE"
 }
 
+# round 3, Shadow only (Ryan 12/25, after pick C = w_702): its baby showed one wing, and a hand-added copy
+# of that wing looked wrong. Redraw the sheet with C's look and BOTH baby wings shown, then ask again.
+shadow3() {
+  C=$(core2 "shadow" "two short smooth stubby rounded horn nubs" "short smooth curved dark purple horns" "longer smooth curved dark purple horns" "long smooth curved dark purple horns")
+  L="dark plum-black scales with bright glowing violet spots and markings, a pale lilac belly, glowing violet eyes, purple bat wings with purple lightning glowing in the wing skin, tall pointed ears, a long thin tail that ends in a curl of purple smoke."
+  B="The tiny baby clearly shows BOTH of its small bat wings, one rising behind each shoulder, just like the bigger ones."
+  N="$NOWING, lumpy horns, knobbly horns, ridged horns, bumpy horns, wing hidden behind the head"
+  run shadow y 801 "$C $B $L $STYLE" "$N"
+  run shadow z 805 "$C $B Three-quarter side view, all four facing left. $L $STYLE" "$N"
+}
+# z ("three-quarter side view") hid the far wing again (z_805: one wing at every age), so stop z after one
+# and draw more of y: of y_801-804 only 801 had two wings at all four ages (802, 803 drew 3 dragons).
+shadow3b() {
+  C=$(core2 "shadow" "two short smooth stubby rounded horn nubs" "short smooth curved dark purple horns" "longer smooth curved dark purple horns" "long smooth curved dark purple horns")
+  L="dark plum-black scales with bright glowing violet spots and markings, a pale lilac belly, glowing violet eyes, purple bat wings with purple lightning glowing in the wing skin, tall pointed ears, a long thin tail that ends in a curl of purple smoke."
+  B="The tiny baby clearly shows BOTH of its small bat wings, one rising behind each shoulder, just like the bigger ones."
+  N="$NOWING, lumpy horns, knobbly horns, ridged horns, bumpy horns, wing hidden behind the head"
+  run shadow v 809 "$C $B $L $STYLE" "$N"
+  run shadow u 813 "$C $B $L $STYLE" "$N"
+}
+
 for d in "${@:-ember stone shadow glimmer storm}"; do for x in $d; do $x; done; done
 echo ALL DONE

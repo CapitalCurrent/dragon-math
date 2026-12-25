@@ -1,6 +1,6 @@
 {
   "name": "math-facts",
-  "version": "2.10.1",
+  "version": "2.10.2",
   "homepage": ".",
   "private": true,
   "dependencies": {

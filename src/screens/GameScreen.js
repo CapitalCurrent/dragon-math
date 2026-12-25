@@ -4,7 +4,7 @@ import { useGame } from '../context/GameContext';
 import DragonSVG from '../components/DragonSVG';
 import DragonSprite, { hasSpriteArt } from '../components/DragonSprite';
 import FloatingNumbers from '../components/FloatingNumbers';
-import TruckCounting from '../components/TruckCounting';
+import DinoCounting from '../components/DinoCounting';
 import AnswerInput from '../components/AnswerInput';
 import ProgressBar from '../components/ProgressBar';
 import SkillBar from '../components/SkillBar';
@@ -409,7 +409,7 @@ export default function GameScreen() {
   const rowLayout = isLandscape || isWide;
   // the puppet's name changes when she changes (the hatch, each frost swirl), not when the answer is typed
   const stageIndex = puppet ? frostAge + 1 : Math.min(4, Math.floor(progress * 5));
-  const flyLabel = currentQuestion?.type === 'counting' ? currentQuestion.vehicle?.emoji : currentQuestion?.answer;
+  const flyLabel = currentQuestion?.type === 'counting' ? currentQuestion.item?.emoji : currentQuestion?.answer;
 
   const stageInfo = (
     <>
@@ -495,7 +495,7 @@ export default function GameScreen() {
         <div ref={numbersRef} className={`flex flex-col items-center justify-center ${rowLayout ? 'flex-1 pb-0' : ''}`} style={{ maxWidth: isLandscape ? 360 : 480 }}>
           {puppet && rowLayout && stageInfo}
           <div ref={questionRef}>
-            {currentQuestion?.type === 'counting' ? <TruckCounting /> : <FloatingNumbers compact={puppet && !rowLayout} />}
+            {currentQuestion?.type === 'counting' ? <DinoCounting /> : <FloatingNumbers compact={puppet && !rowLayout} />}
           </div>
           <AnswerInput compact={puppet && !rowLayout} />
         </div>
@@ -507,7 +507,7 @@ export default function GameScreen() {
           <FlyingAnswer
             key={`fly-${currentQuestion.display || currentQuestion.answer}`}
             dragon={dragon}
-            answer={currentQuestion.type === 'counting' ? currentQuestion.vehicle?.emoji : currentQuestion.answer}
+            answer={currentQuestion.type === 'counting' ? currentQuestion.item?.emoji : currentQuestion.answer}
             dragonRef={dragonRef}
             numbersRef={numbersRef}
             mouthRef={mouthRef}

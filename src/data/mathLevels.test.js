@@ -1,4 +1,4 @@
-import { MATH_LEVELS, FACT_POOLS } from './mathLevels';
+import { MATH_LEVELS, FACT_POOLS, COUNT_ITEMS } from './mathLevels';
 
 const { buildTimes, buildTables, easyLight, isEasyTimes, factToQuestion } = FACT_POOLS;
 const level = id => MATH_LEVELS.find(l => l.id === id);
@@ -83,4 +83,23 @@ test.each([
   }
   expect(seen.size).toBe(pool.length); // no fact skipped
   expect(easySeen).toBe(easyCount); // the easy ones: once in three decks
+});
+
+test('the counting levels count dinos, dragons and eggs, never the same thing twice running', () => {
+  const allowed = new Set(['🦕', '🦖', '🐉', '🐲', '🥚']);
+  expect(COUNT_ITEMS.every(i => allowed.has(i.emoji) && i.name)).toBe(true);
+  expect(new Set(COUNT_ITEMS.map(i => i.emoji)).size).toBe(COUNT_ITEMS.length);
+  for (const id of ['0a', '0b', '0c']) {
+    const lvl = level(id);
+    expect(lvl.name.startsWith('🦕')).toBe(true);
+    let last = null;
+    for (let n = 0; n < 60; n++) {
+      const q = lvl.generate();
+      expect(q.type).toBe('counting');
+      expect(allowed.has(q.item.emoji)).toBe(true);
+      expect(q.item.emoji).not.toBe(last);
+      last = q.item.emoji;
+      expect(q.answer).toBe(q.count);
+    }
+  }
 });

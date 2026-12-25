@@ -23,7 +23,7 @@ export default function VictoryScreen() {
         {isPuppet(dragon)
           // the Frost Wing eats the last number, grows to fully grown and roars, in a picture of her cave
           ? <FrostScene mode="victory" size={Math.min(420, Math.floor(window.innerWidth * 0.86), Math.floor(window.innerHeight * 0.46))}
-              label={currentQuestion?.type === 'counting' ? currentQuestion.vehicle?.emoji : currentQuestion?.answer} />
+              label={currentQuestion?.type === 'counting' ? currentQuestion.item?.emoji : currentQuestion?.answer} />
           : hasSpriteArt(dragon)
             ? <DragonSprite dragon={dragon} progress={1} size={450} />
             : <DragonSVG dragon={dragon} progress={1} size={450} />}

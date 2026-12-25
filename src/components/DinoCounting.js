@@ -2,7 +2,7 @@ import React, { useMemo, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 
-// Arrange vehicles in rows for easy counting
+// Arrange the dinos in rows for easy counting
 // 1-5: single row, 6-10: two rows (top row = first half, bottom row = rest)
 function getLayout(count) {
   if (count <= 5) return [count];
@@ -10,7 +10,7 @@ function getLayout(count) {
   return [top, count - top];
 }
 
-export default function TruckCounting() {
+export default function DinoCounting() {
   const { currentQuestion, showMerge, dragon, dispatch } = useGame();
   const colors = dragon?.colors || { accent: '#fff', glow: '#fff', primary: '#fff' };
   const [phase, setPhase] = useState('question'); // question | flyAway | done
@@ -20,11 +20,11 @@ export default function TruckCounting() {
     return getLayout(currentQuestion.count);
   }, [currentQuestion]);
 
-  // When correct answer: celebration → open mouth → trucks fly to dragon
+  // When correct answer: celebration → open mouth → the dinos fly to the dragon
   useEffect(() => {
     if (showMerge) {
       setPhase('celebrate');
-      // Brief celebration, then trucks fly away to dragon
+      // Brief celebration, then the dinos fly away to the dragon
       const t1 = setTimeout(() => {
         dispatch({ type: 'OPEN_MOUTH' });
       }, 400);
@@ -41,14 +41,14 @@ export default function TruckCounting() {
 
   if (!currentQuestion || currentQuestion.type !== 'counting') return null;
 
-  const { vehicle, count } = currentQuestion;
+  const { item, count } = currentQuestion;
   let itemIndex = 0;
 
   return (
     <div className="flex flex-col items-center w-full">
       <AnimatePresence mode="wait">
         <motion.div
-          key={`${count}-${vehicle.emoji}-${currentQuestion._id || ''}`}
+          key={`${count}-${item.emoji}-${currentQuestion._id || ''}`}
           className="flex flex-col items-center gap-3"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -62,10 +62,10 @@ export default function TruckCounting() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.1 }}
           >
-            How many {vehicle.name}?
+            How many {item.name}?
           </motion.p>
 
-          {/* Vehicle rows */}
+          {/* Rows of dinos */}
           {layout.map((rowCount, rowIdx) => (
             <div key={rowIdx} className="flex items-center justify-center gap-3 md:gap-4">
               {Array.from({ length: rowCount }, (_, colIdx) => {
@@ -107,7 +107,7 @@ export default function TruckCounting() {
                     <motion.span
                       style={{ display: 'inline-block' }}
                       animate={phase === 'celebrate' ? {
-                        // Celebration: trucks jump!
+                        // Celebration: the dinos jump!
                         y: [0, -20, 0],
                         rotate: [0, -10, 10, 0],
                         scale: [1, 1.2, 1],
@@ -125,7 +125,7 @@ export default function TruckCounting() {
                         ease: 'easeInOut',
                       }}
                     >
-                      {vehicle.emoji}
+                      {item.emoji}
                     </motion.span>
                   </motion.div>
                 );

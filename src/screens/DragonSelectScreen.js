@@ -57,7 +57,7 @@ export default function DragonSelectScreen() {
         animate={{ opacity: 1 }}
         transition={{ delay: 0.2 }}
       >
-        {isCounting ? 'Count the trucks to hatch your dragon!' : 'Answer math facts to hatch your dragon and help it grow!'}
+        {isCounting ? 'Count the dinos to hatch your dragon!' : 'Answer math facts to hatch your dragon and help it grow!'}
       </motion.p>
 
       <StylePicker style={style} onChange={changeStyle} />

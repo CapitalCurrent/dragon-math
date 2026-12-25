@@ -3,18 +3,14 @@
 // Math levels (1-7) for addition/subtraction facts
 // Times-table levels (8-12) for multiplication facts (shown with ×)
 
-// Vehicle types for counting levels — rotates randomly each question
-const VEHICLES = [
-  { emoji: '🚜', name: 'tractors' },
-  { emoji: '🚒', name: 'fire trucks' },
-  { emoji: '🚛', name: 'dump trucks' },
-  { emoji: '🏗️', name: 'cranes' },
-  { emoji: '🚙', name: 'trucks' },
-  { emoji: '🚂', name: 'trains' },
-  { emoji: '🚁', name: 'helicopters' },
-  { emoji: '🏎️', name: 'race cars' },
-  { emoji: '🚀', name: 'rockets' },
-  { emoji: '🚜', name: 'bulldozers' },
+// Things to count on the counting levels: dinos, dragons and eggs, the game's own world
+// (Ryan 12/25: no more trucks). Each question picks one, never the same one twice running.
+export const COUNT_ITEMS = [
+  { emoji: '🦕', name: 'dinos' },
+  { emoji: '🦖', name: 'dinos' },
+  { emoji: '🐉', name: 'dragons' },
+  { emoji: '🐲', name: 'dragons' },
+  { emoji: '🥚', name: 'eggs' },
 ];
 
 function shuffle(arr) {
@@ -170,21 +166,21 @@ function factToQuestion(f) {
 }
 
 function countingGenerator(min, max) {
-  // Track last vehicle to avoid repeats
-  let lastVehicleIdx = -1;
+  // the last thing counted, so the next question shows a different one
+  let lastIdx = -1;
   return () => {
     const count = min + Math.floor(Math.random() * (max - min + 1));
-    let vIdx;
+    let idx;
     do {
-      vIdx = Math.floor(Math.random() * VEHICLES.length);
-    } while (vIdx === lastVehicleIdx && VEHICLES.length > 1);
-    lastVehicleIdx = vIdx;
-    const vehicle = VEHICLES[vIdx];
+      idx = Math.floor(Math.random() * COUNT_ITEMS.length);
+    } while (idx === lastIdx && COUNT_ITEMS.length > 1);
+    lastIdx = idx;
+    const item = COUNT_ITEMS[idx];
     return {
       type: 'counting',
       answer: count,
       count,
-      vehicle,
+      item,
       display: `${count}`,
     };
   };
@@ -194,7 +190,7 @@ export const MATH_LEVELS = [
   // === COUNTING LEVELS (for pre-readers) ===
   {
     id: '0a',
-    name: '🚛 1-5',
+    name: '🦕 1-5',
     description: 'Count 1 to 5',
     questionsPerRound: 10,
     passThreshold: 0.8,
@@ -202,7 +198,7 @@ export const MATH_LEVELS = [
   },
   {
     id: '0b',
-    name: '🚛 6-10',
+    name: '🦕 6-10',
     description: 'Count 6 to 10',
     questionsPerRound: 10,
     passThreshold: 0.8,
@@ -210,7 +206,7 @@ export const MATH_LEVELS = [
   },
   {
     id: '0c',
-    name: '🚛 1-10',
+    name: '🦕 1-10',
     description: 'Count 1 to 10',
     questionsPerRound: 10,
     passThreshold: 0.8,

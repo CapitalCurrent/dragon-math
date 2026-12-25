@@ -43,7 +43,7 @@ export default function TitleScreen() {
         transition={{ delay: 0.5 }}
       >
         {typeof level === 'string' && level.startsWith('0')
-          ? 'Count the trucks to hatch and grow your dragon!'
+          ? 'Count the dinos to hatch and grow your dragon!'
           : 'Answer math facts to hatch and grow your dragon!'}
         {' '}Unlock awesome dragon powers along the way!
       </motion.p>

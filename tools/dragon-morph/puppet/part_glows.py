@@ -15,7 +15,7 @@ import cv2
 from PIL import Image
 
 PAD = 10
-WHITE = (236, 250, 255)
+WHITE = (236, 250, 255)     # Frost; a rig.json "glow" colour wins (Ember: warm gold)
 
 
 def glow_twin(rig_dir):
@@ -30,7 +30,7 @@ def glow_twin(rig_dir):
         a[PAD:-PAD, PAD:-PAD] = im[:, :, 3] / 255.0
         g = cv2.GaussianBlur(cv2.dilate(a, np.ones((5, 5), np.uint8)), (0, 0), 3)
         out = np.zeros((*a.shape, 4), np.uint8)
-        out[:, :, :3] = WHITE
+        out[:, :, :3] = rig.get("glow", WHITE)
         out[:, :, 3] = np.clip(g * 255, 0, 255).astype(np.uint8)
         Image.fromarray(out).save(os.path.join(rig_dir, name + "_glow.webp"), "WEBP", quality=80, method=6)
         boxes[name] = {"x": b["x"] - PAD, "y": b["y"] - PAD, "w": b["w"] + 2 * PAD, "h": b["h"] + 2 * PAD}

@@ -7,12 +7,15 @@ filled from the skin around it (Telea), then a soft lid crease and a curved lash
 light SDXL inpaint over that rough paint (cc-gen --init eye_rough.png --mask eye_mask.png --denoise 0.55),
 which turns it into painted skin. Writes eye_crop.png / eye_mask.png / eye_rough.png (1024 square) and
 eye_box.json (the canvas box the crop came from, for rig_age.py). `lid` = how far the lash line bows down
-(default 0.35 of ry).
+(default 0.35 of ry). LASH / CREASE = "r,g,b" set the two line colours (default Frost's blues; Ember: a black lash
+under a lighter grey lid edge, or the line is lost on her charcoal skin).
 """
 import json, os, sys
 import cv2, numpy as np
 
 src, out = sys.argv[1], sys.argv[2]
+bgr = lambda key, d: tuple(int(v) for v in os.environ.get(key, d).split(","))[::-1]
+LASH, CREASE = bgr("LASH", "20,40,70"), bgr("CREASE", "60,120,150")
 eyes = [[float(v) for v in e.split(",")] for e in sys.argv[3:]]
 os.makedirs(out, exist_ok=True)
 im = cv2.imread(src, cv2.IMREAD_UNCHANGED)
@@ -44,9 +47,9 @@ for e in eyes:
     lash = np.stack([ex - 0.78 * rx + 1.56 * rx * t, ey + 0.12 * ry + lid * ry * np.sin(np.pi * t)], 1).astype(np.int32)
     crease = np.stack([ex - 0.62 * rx + 1.24 * rx * t, ey - 0.22 * ry + 0.22 * ry * np.sin(np.pi * t)], 1).astype(np.int32)
     w = max(6, int(ry * 0.09))
-    cv2.polylines(lay, [crease], False, (150, 120, 60), max(5, w // 2 + 2), cv2.LINE_AA)
+    cv2.polylines(lay, [crease], False, CREASE, max(5, w // 2 + 2), cv2.LINE_AA)
     lay = cv2.addWeighted(lay, 0.5, base, 0.5, 0)
-    cv2.polylines(lay, [lash], False, (70, 40, 20), w, cv2.LINE_AA)
+    cv2.polylines(lay, [lash], False, LASH, w, cv2.LINE_AA)
     base = lay.copy()
 cv2.imwrite(os.path.join(out, "eye_crop.png"), crop)
 cv2.imwrite(os.path.join(out, "eye_mask.png"), mask)

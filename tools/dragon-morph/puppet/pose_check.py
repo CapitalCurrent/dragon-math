@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 rig_dir, out = sys.argv[1], sys.argv[2]
+JAW, FAR = float(os.environ.get("JAW", -17)), float(os.environ.get("FAR", -14))   # Ember: JAW=-13 FAR=14
 gw, gh, gt, ga = (float(v) for v in (sys.argv[3] if len(sys.argv) > 3 else "1.16,0.94,1.12,1.16").split(","))
 rig = json.load(open(os.path.join(rig_dir, "rig.json")))
 W, H = rig["canvas"]
@@ -77,11 +78,11 @@ def render(q):
 
 
 poses = [("rest", {}),
-         ("flap + grown wing", {"wing": -22, "ws": gw, "far": -14}),
-         ("chomp, head shrunk", {"jaw": -17, "head": 5, "hs": gh}),
+         ("flap + grown wing", {"wing": -22, "ws": gw, "far": FAR}),
+         ("chomp, head shrunk", {"jaw": JAW, "head": 5, "hs": gh}),
          ("tail flick, grown tail + antlers", {"tail": 9, "ts": gt, "as": ga, "eye": 1}),
          ("all grown", {"ws": gw, "hs": gh, "ts": gt, "as": ga}),
-         ("settle down", {"wing": 8, "far": 6, "tail": -6, "head": -3})]
+         ("settle down", {"wing": 8, "far": -FAR * 0.4, "tail": -6, "head": -3})]
 cell = 520
 sheet = Image.new("RGB", (cell * 3, (cell + 26) * 2), (8, 14, 24))
 dr = ImageDraw.Draw(sheet)

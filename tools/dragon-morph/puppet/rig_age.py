@@ -46,9 +46,46 @@ def save_part(rgb, a, name, out, parts, deep=True):
     parts[name] = {"x": int(x0), "y": int(y0), "w": int(x1 - x0), "h": int(y1 - y0)}
 
 
+# per dragon ("theme" in the config; Frost's values are the defaults): the twin that fades in as she grows, her
+# silhouette for the age change, the dark of her mouth, and which pixels may twinkle
+THEME = "frost"
+GLOW = {"frost": (236, 250, 255), "ember": (255, 226, 168)}
+MAW = {"frost": ([42, 24, 64], [122, 51, 88]), "ember": ([38, 10, 8], [168, 52, 24])}
+
+
+def scale_mask(hsv):
+    """Her own scales (not belly, claws or eyes): where a glint may sit."""
+    h, s, v = (hsv[..., i].astype(int) for i in range(3))
+    if THEME == "ember":
+        return (v > 28) & (v < 120) & ~((s > 120) & ((h < 20) | (h > 168)))
+    return (s > 70) & (np.abs(h - 102) < 22)
+
+
+def deepen_ember(rgb, a, seed=0):
+    """Hotter lava: the red and orange cells burn brighter and yellower at their hearts, with a soft glow spilling on
+    the scales beside them; the charcoal turns a little blacker; a sprinkle of tiny ember glints."""
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32); h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    red = np.clip((s - 120) / 60, 0, 1) * np.clip((v - 95) / 60, 0, 1) * ((h < 22) | (h > 170))
+    f = rgb.astype(np.float32); hot = red[..., None]
+    lit = np.clip(f * np.array([1.16, 1.22, 1.0]) + np.array([14, 12, 0]) * np.clip((v - 150) / 90, 0, 1)[..., None], 0, 255)
+    dark = f * (0.90 + 0.10 * np.clip((v - 110) / 60, 0, 1))[..., None]
+    out = lit * hot + dark * (1 - hot)
+    spill = cv2.GaussianBlur((red * np.clip((v - 170) / 60, 0, 1)).astype(np.float32), (0, 0), 9)[..., None]
+    out = out + np.array([95, 32, 6]) * spill * (1 - hot)
+    rng = np.random.default_rng(seed); ys, xs = np.nonzero(scale_mask(cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)) & (a > 250)); n = int(len(xs) / 5200)
+    if n:
+        g = np.zeros(a.shape, np.float32)
+        for i in rng.choice(len(xs), size=n, replace=False): cv2.circle(g, (int(xs[i]), int(ys[i])), int(rng.integers(1, 3)), 1.0, -1, cv2.LINE_AA)
+        g = np.clip(cv2.GaussianBlur(g, (0, 0), 1.2) * 1.6, 0, 1)[..., None]
+        out = out * (1 - 0.8 * g) + np.array([255, 170, 70]) * 0.8 * g
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 def deepen(rgb, a, seed=0):
     """A little deeper, richer ice blue on the blue scales (belly, antlers, eyes and mouth untouched), with a
     sprinkle of soft white glints: the look she grows toward before the next painting takes over."""
+    if THEME == "ember":
+        return deepen_ember(rgb, a, seed)
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)   # H 0..180
     h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
     blue = np.clip((s - 45) / 40, 0, 1) * np.clip(1 - np.abs(h - 102) / 22, 0, 1)
@@ -78,13 +115,15 @@ def band_assign(part, other_core, solid, width):
     return part | (band & (d_part < d_other))
 
 
-def root_fill(rgb, alpha, part, under, pivot, near, radius, yy, xx):
+def root_fill(rgb, alpha, part, under, pivot, near, radius, yy, xx, below=None):
     """Pixels of `under` near the part (and near its pivot) take the colour of the nearest part pixel."""
     dist = ndimage.distance_transform_edt(~part)
     # colour from the nearest SOLID part pixel: the cut's faint edge pixels carry near-black colour
     _, (iy, ix) = ndimage.distance_transform_edt(~(part & (alpha >= 250)), return_indices=True)
     px, py = pivot
     root = under & ~part & (dist < near) & (((xx - px) ** 2 + (yy - py) ** 2) < radius ** 2)
+    if below is not None:      # nothing hidden further below the hinge than this: a high flap would swing it out
+        root &= yy < py + below
     out = rgb.copy(); out[root] = rgb[iy[root], ix[root]]
     out = np.where(root[..., None], cv2.GaussianBlur(out, (0, 0), 2), out).astype(np.uint8)
     a = alpha * part; a[root] = 255
@@ -92,7 +131,8 @@ def root_fill(rgb, alpha, part, under, pivot, near, radius, yy, xx):
 
 
 def main(cfg_path):
-    cfg = json.load(open(cfg_path))
+    global THEME
+    cfg = json.load(open(cfg_path)); THEME = cfg.get("theme", "frost")
     out = rel(cfg["out"]); os.makedirs(out, exist_ok=True)
     pic = np.asarray(Image.open(rel(cfg["picture"])).convert("RGBA"))
     rgb = pic[:, :, :3].copy()
@@ -172,9 +212,20 @@ def main(cfg_path):
             P[k] = f()
     P.setdefault("headscale", P["head"])
     if far.any():
-        f_rgb, f_a = root_fill(rgb, alpha, far, (alpha >= 250) & ~far, P["farwing"], *cfg.get("far_root", [60, 140]), yy, xx)
+        f_rgb, f_a = root_fill(rgb, alpha, far, (alpha >= 250) & ~far, P["farwing"], *cfg.get("far_root", [60, 140]), yy, xx, cfg.get("root_below"))
+        if cfg.get("far_head"):
+            # the far wing runs on behind her head and chin, so a nod or a smaller head never bares its cut edge.
+            # The colour comes from well inside the wing: its rim beside the head is dark with the head's outline
+            hd = cv2.dilate((head_reg | jaw).astype(np.uint8), np.ones((17, 17), np.uint8)).astype(bool)
+            core = far & (alpha >= 250) & ~hd
+            d, (iy, ix) = ndimage.distance_transform_edt(~core, return_indices=True)
+            hid = (d < 90) & ((far & hd) | poly(cfg["far_head"]) & (cv2.erode(((head_reg | jaw) & (alpha >= 250)).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
+                               | (cv2.dilate(far.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool) & (head_reg | jaw) & (alpha >= 250)))   # (no hairline between the two)
+            f = f_rgb.copy(); f[hid] = rgb[iy[hid], ix[hid]]
+            f_rgb = np.where(hid[..., None], cv2.GaussianBlur(f, (0, 0), 2.5), f).astype(np.uint8)
+            f_a[hid & (alpha >= 250)] = 255
         save_part(f_rgb, f_a, "farwing", out, parts)
-    w_rgb, w_a = root_fill(rgb, alpha, wing, (alpha >= 250) & ~wings, P["wing"], *cfg.get("wing_root", [70, 150]), yy, xx)
+    w_rgb, w_a = root_fill(rgb, alpha, wing, (alpha >= 250) & ~wings, P["wing"], *cfg.get("wing_root", [70, 150]), yy, xx, cfg.get("root_below"))
     save_part(w_rgb, w_a, "wing", out, parts)
 
     base_a = alpha.copy()
@@ -200,7 +251,7 @@ def main(cfg_path):
     inside = cv2.erode(jaw.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)
     m0, m1 = cfg["mouth_fill"]
     t = np.clip((yy - m0) / max(1, m1 - m0), 0, 1)[..., None]
-    mouth_rgb = (np.array([42, 24, 64]) * (1 - t) + np.array([122, 51, 88]) * t).astype(np.uint8)
+    mouth_rgb = (np.array(MAW[THEME][0]) * (1 - t) + np.array(MAW[THEME][1]) * t).astype(np.uint8)
     h_rgb = np.where(inside[..., None], mouth_rgb, h_rgb)
     head_a[inside] = 255
     save_part(h_rgb, head_a, "head", out, parts)
@@ -220,7 +271,7 @@ def main(cfg_path):
 
     # her white silhouette for the age change
     g = cv2.GaussianBlur(cv2.dilate((alpha / 255).astype(np.float32), np.ones((5, 5), np.uint8)), (0, 0), 3)
-    g_rgb = np.full((H, W, 3), (236, 250, 255), np.uint8)
+    g_rgb = np.full((H, W, 3), GLOW[THEME], np.uint8)
     save_part(g_rgb, np.clip(g * 255, 0, 255), "glow", out, parts, deep=False)
 
     # where she stands: between the hind feet, on the lowest opaque row
@@ -231,7 +282,7 @@ def main(cfg_path):
 
     # twinkle points on the blue scales (not the cream belly), per part, so they ride with it
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
-    scales = (hsv[..., 1] > 70) & (np.abs(hsv[..., 0].astype(int) - 102) < 22)
+    scales = scale_mask(hsv)
     rng = np.random.default_rng(11)
 
     def pick(mask, n, gap):
@@ -253,7 +304,7 @@ def main(cfg_path):
     fangs = " ".join("M{} {} L{} {} L{} {} Z".format(*[round(v, 1) for q in f for v in q]) for f in cfg.get("fangs", []))
     order = (["farwing"] if far.any() else []) + ["wing", "base", "tail", "head", "jaw", "eye_shut", "antler"]
     rig_json = {"canvas": [W, H], "parts": parts, "pivots": P, "mouth_line": cfg["mouth"], "marks": cfg["marks"],
-                "fangs": fangs, "feet": feet, "bbox": bbox, "spark": spark, "order": order}
+                "fangs": fangs, "feet": feet, "bbox": bbox, "spark": spark, "order": order, "glow": list(GLOW[THEME])}
     with open(os.path.join(out, "rig.json"), "w") as f:
         json.dump(rig_json, f, indent=1)
 

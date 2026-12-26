@@ -9,7 +9,6 @@ import samcut
 
 W = r"F:\Software Builds\math-facts\tools\dragon-morph\work"
 P = lambda s: [tuple(float(v) for v in p.split(",")) for p in s.split()]
-age = "a1"
 # part: list of (pos, neg) cuts that are OR-ed together
 J = {
     "ember": {"wing": [("781,477 678,395", "617,824 271,355")],
@@ -28,14 +27,27 @@ J = {
               "wing2": [("114,258", "293,379 414,681")],
               "horns": [("274,178", "293,379"), ("435,178", "293,379")]},
 }
+# the older ages: "dragon:age"
+J |= {
+    "ember:a2": {"wing": [("750,500 620,400 700,330 800,560 520,600 590,320", "400,900 250,392 420,700")],
+                 "wing2": [("110,560 170,560 75,640 210,560", "280,560 100,450 250,700 150,760")],
+                 "horns": [("430,200 360,250 500,200", "250,392 380,330"), ("230,200 180,240 290,175", "250,392 200,300")]},
+    "ember:a3": {"wing": [("750,480 620,380 700,310 800,540 520,580 590,280", "400,900 250,330 420,650")],
+                 "wing2": [("110,510 90,600 170,520 200,520", "280,520 100,400 250,700 130,740")],
+                 "horns": [("430,170 350,220 500,160", "250,330 380,270"), ("220,150 180,190 280,125", "250,330 200,240")]},
+    "ember:a4": {"wing": [("750,520 620,430 700,360 800,590 520,610 590,340", "400,900 280,371 420,700")],
+                 "wing2": [("100,580 60,650 160,560 210,560 88,400", "300,560 150,430 280,700 160,780")],
+                 "horns": [("430,230 350,270 500,220", "280,371 390,330"), ("230,220 200,250 290,190", "280,371 220,290")]},
+}
 # wing arms SAM will not take (dark bone on a dark body), traced on the painting; the outline comes from the cut
 ARM = {("ember", "wing"): [(452, 566), (480, 552), (510, 540), (540, 524), (562, 500), (592, 520), (575, 575), (530, 592),
                            (505, 612), (487, 642), (470, 614), (456, 590)],
        ("ember", "wing2"): [(210, 490), (244, 490), (258, 512), (279, 538), (270, 575), (256, 606), (244, 618), (246, 580), (234, 540)]}
 COL = {"wing": (0, 255, 0), "wing2": (0, 160, 255), "horns": (255, 255, 0)}
 views = []
-for d in (sys.argv[1:] or J):
-    rig = os.path.join(W, f"{d}-puppet", "ages", age, "rig")
+for d in (sys.argv[1:] or [k for k in J if ":" not in k]):
+    name, age = (d.split(":") + ["a1"])[:2]
+    rig = os.path.join(W, f"{name}-puppet", "ages", age, "rig")
     pic = os.path.join(rig, "pic_nobg.png")
     rgba = Image.open(pic).convert("RGBA")
     flat = Image.new("RGBA", rgba.size, (255, 255, 255, 255)); flat.alpha_composite(rgba)
@@ -76,4 +88,4 @@ for d in (sys.argv[1:] or J):
 s = Image.new("RGB", (sum(v.width for v in views) + 10 * len(views), max(v.height for v in views)), "white"); x = 0
 for v in views:
     s.paste(v, (x, 0)); x += v.width + 10
-s.save(os.path.join(W, "looks", f"_parts_{age}.png"))
+s.save(os.path.join(W, "looks", f"_parts_{(sys.argv[1:] or ['a1'])[0].replace(':', '_')}.png"))

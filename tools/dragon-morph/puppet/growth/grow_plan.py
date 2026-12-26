@@ -9,7 +9,7 @@ from seam_fit import AG, RIG, S, transforms, now_q
 SPANS = [(3, 5), (6, 10), (11, 16), (17, 20)]
 MID = [4, 8, 13.5, 18.5]
 START_K = 0.80            # the baby hatches at 80 % of the old size, so she fits inside her egg
-EYE = [[292, 390], [199, 368], [195, 324], [205, 353]]
+EYE = [RIG[i]['marks']['eye'] for i in range(4)]
 SNOUT = [RIG[i]['marks']['snout'] for i in range(4)]
 FEET = [RIG[i]['feet'] for i in range(4)]
 diag = lambda b: math.hypot(b['w'], b['h'])

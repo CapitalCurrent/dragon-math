@@ -1,17 +1,20 @@
 # Fit the END of each Frost Wing age so it matches the START of the next one (same height, head, wings, body),
 # using only what the puppet can do: overall size, per-part scale, and a gentle body stretch (taller + slimmer)
 # with the head and wings kept their own shape. Prints the match now vs fitted, and saves the fit.
-import json, sys
+import json, os, sys
 import numpy as np
 from PIL import Image
 from scipy.optimize import minimize
 
-ROOT = 'F:/Software Builds/math-facts/tools/dragon-morph/work/frost-puppet/round/'
+DRAGON = os.environ.get('DRAGON', 'frost')      # DRAGON=ember grow_plan.py ...
+ROOT = f'F:/Software Builds/math-facts/tools/dragon-morph/work/{DRAGON}-puppet/round/'
 K = 1.04
 AG = [dict(id='a1', sheetH=245, sc=3.9079, grow=dict(w=1.22, h=0.93, t=1.12, a=1.2)),
       dict(id='a2', sheetH=311.9, sc=3.0687, grow=dict(w=1.15, h=0.95, t=1.1, a=1.15)),
       dict(id='a3', sheetH=416, sc=2.3015, grow=dict(w=1.12, h=0.96, t=1.08, a=1.12)),
       dict(id='a4', sheetH=571, sc=1.7754, grow=dict(w=1.06, h=0.98, t=1.05, a=1.06))]
+if DRAGON == 'ember':     # sheet heights and painting px per sheet px (ages/aN/aN_place.json)
+    for A, (hh, sc) in zip(AG, ((249, 3.6667), (350, 2.8276), (414, 2.5126), (563, 1.7447))): A['sheetH'], A['sc'] = hh, sc
 for i, A in enumerate(AG):
     A['ks'] = K / A['sc']; A['size'] = AG[i + 1]['sheetH'] / A['sheetH'] if i < 3 else 1.08
 RIG = [json.load(open(ROOT + A['id'] + '/rig.json')) for A in AG]

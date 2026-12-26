@@ -1,0 +1,4 @@
+{"nest": "work/ember-puppet/egg/nest", "egg": "work/ember-puppet/egg/egg.png", "out": "work/ember-puppet/round/egg",
+ "size": [544, 512], "at": [122, 24], "cx": 272, "floor": 474, "es": 0.62, "back_line": 446, "nest_top": 382, "front_from": 384,
+ "line": "dark", "gap": 62, "seed": 7, "top": [262, 44], "trunk": [270, 300], "crack_r": [120, 235, 9999], "vein_r": [130, 250, 9999],
+ "glow": [255, 104, 10], "core": [255, 246, 200], "light": [255, 164, 48], "edge": [255, 196, 110]}

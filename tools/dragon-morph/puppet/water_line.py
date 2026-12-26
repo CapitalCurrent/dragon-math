@@ -37,6 +37,8 @@ TOUCH = 7.0           # cave px: a foot column whose bottom is this close to the
 GLINT_W = 1.3         # cave px: half-width of the bright line at the water level
 EGG_SCALE = 0.75      # cave px per egg px (frostPuppet.js ES)
 MID_SIZE = [0.225, 0.29, 0.42, 0.57]   # cave px per painting px in the middle of each age (GROW)
+THEMES = {"frost": None,      # another dragon: the tint of her own pool, its glint, and her sizes (4th arg: growth plan)
+          "ember": dict(water=[74, 30, 16], glint=[255, 206, 140])}
 BACK_LINE = 368       # egg px: where the middle of the nest (the shell, the back stones) meets the water
 CONTACT_W, CONTACT_SIG = 61, 14   # egg px: the front's contact curve (highest bottom over W, then a blur)
 
@@ -98,8 +100,8 @@ def egg(frost):
             region[:] = 1 - (1 - region) * (1 - a)
         return al
     alpha, pile = layer(('pile_back', 'shell', 'pile_front')), layer(('pile_back', 'pile_front'))
-    floor_y = 395 + 3          # egg px 395 sits on the floor line; the pile's front tips reach 398
-    rgba = wet_overlay(alpha, floor_y, DEPTH / EGG_SCALE, None, GLINT_W / EGG_SCALE, contact=pile)
+    floor_y = meta.get('floor', 395) + 3          # egg px 395 sits on the floor line; the pile's front tips reach 398
+    rgba = wet_overlay(alpha, floor_y, DEPTH / meta.get('es', EGG_SCALE), None, GLINT_W / meta.get('es', EGG_SCALE), contact=pile)
     x0, y0, x1, y1 = tight(rgba)
     Image.fromarray(rgba[y0:y1, x0:x1]).save(os.path.join(d, 'pile_wet.webp'), lossless=True)
     meta['parts']['pile_wet'] = {'x': x0, 'y': y0, 'w': x1 - x0, 'h': y1 - y0}
@@ -146,11 +148,12 @@ def egg_reflection(frost):
     x0, y0, x1, y1 = tight(r)
     Image.fromarray(r[y0:y1, x0:x1]).save(os.path.join(d, 'pile_front_r.webp'), quality=88, method=6)
     meta['parts']['pile_front_r'] = {'x': x0, 'y': y0, 'w': x1 - x0, 'h': y1 - y0}
-    meta['reflect'] = {'back_line': BACK_LINE}
+    back_line = meta['reflect']['back_line'] if 'floor' in meta else BACK_LINE
+    meta['reflect'] = {'back_line': back_line}
     json.dump(meta, open(os.path.join(d, 'egg.json'), 'w', encoding='utf-8'), indent=1)
     cols = np.nonzero(has)[0]
     print('egg reflection', meta['parts']['pile_front_r'], 'contact', round(float(line[cols].min()), 1), '-',
-          round(float(line[cols].max()), 1), 'back_line', BACK_LINE)
+          round(float(line[cols].max()), 1), 'back_line', back_line)
 
 
 def age(frost, i):
@@ -168,6 +171,9 @@ def age(frost, i):
 
 if __name__ == '__main__':
     frost = sys.argv[1]
+    if len(sys.argv) > 2 and THEMES[sys.argv[2]]:
+        WATER, GLINT = (np.array(THEMES[sys.argv[2]][k], np.float32) for k in ('water', 'glint'))
+        MID_SIZE = [float(v) for v in sys.argv[3].split(',')]
     egg(frost)
     egg_reflection(frost)
     for i in range(4):

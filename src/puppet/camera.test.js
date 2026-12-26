@@ -1,4 +1,4 @@
-import { frostCamera, toScreen, WORLD, CAVE_W, CAVE_H } from './camera';
+import { dragonCamera, toScreen, FROST_WORLD as WORLD, CAVE_W, CAVE_H } from './camera';
 
 const inside = (cam, stage) => {
   const [l, t] = toScreen(cam, [WORLD.x0, WORLD.y0]);
@@ -9,7 +9,7 @@ const inside = (cam, stage) => {
 describe('the Frost Wing camera', () => {
   test('desktop: the same framing as every other dragon (the painting fills the screen)', () => {
     const stage = { l: 0, t: 86, r: 872, b: 900 };
-    const c = frostCamera(1440, 900, stage);
+    const c = dragonCamera(1440, 900, stage);
     expect(c.covers).toBe(true);
     expect(c.vb.map(v => Math.round(v))).toEqual([80, 0, 1440, 900]);
     expect(inside(c, stage)).toBe(true);
@@ -17,7 +17,7 @@ describe('the Frost Wing camera', () => {
 
   test('a phone held upright: zoomed so she fits the band above the question, feet on its bottom edge', () => {
     const stage = { l: 16, t: 60, r: 374, b: 360 };
-    const c = frostCamera(390, 844, stage);
+    const c = dragonCamera(390, 844, stage);
     expect(c.covers).toBe(false);   // the painting ends above the question; its edges fade out
     expect(inside(c, stage)).toBe(true);
     expect(toScreen(c, [0, WORLD.y1])[1]).toBeCloseTo(stage.b, 3);
@@ -28,7 +28,7 @@ describe('the Frost Wing camera', () => {
       for (let H = 360; H <= 1440; H += 120) {
         const row = W > H;
         const stage = row ? { l: 0, t: 70, r: W * 0.55, b: H } : { l: 16, t: 70, r: W - 16, b: Math.max(200, H * 0.42) };
-        const c = frostCamera(W, H, stage);
+        const c = dragonCamera(W, H, stage);
         expect(inside(c, stage)).toBe(true);
         if (c.covers) {   // a covering view never shows past the painting
           expect(c.vb[0]).toBeGreaterThanOrEqual(-0.5);

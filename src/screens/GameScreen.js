@@ -13,7 +13,7 @@ import { morphSetFor } from '../components/DragonSprite';
 import { powerFxFor, setHasPowers } from '../utils/powers';
 import DevPanel from '../components/DevPanel';
 import WorldMarks from '../components/WorldMarks';
-import FrostScene, { isPuppet } from '../components/FrostScene';
+import PuppetScene, { isPuppet } from '../components/PuppetScene';
 import {
   FireBlast as FireBlastFx,
   IceBlast as IceBlastFx,
@@ -362,7 +362,7 @@ export default function GameScreen() {
   const questionRef = useRef(null);
   const stageRef = useRef(null);
   const hudRef = useRef(null);
-  const [frostAge, setFrostAge] = useState(-1);
+  const [puppetAge, setPuppetAge] = useState(-1);
   const [dims, setDims] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 800,
     h: typeof window !== 'undefined' ? window.innerHeight : 600,
@@ -420,7 +420,7 @@ export default function GameScreen() {
 
   const rowLayout = isLandscape || isWide;
   // the puppet's name changes when she changes (the hatch, each frost swirl), not when the answer is typed
-  const stageIndex = puppet ? frostAge + 1 : Math.min(4, Math.floor(progress * 5));
+  const stageIndex = puppet ? puppetAge + 1 : Math.min(4, Math.floor(progress * 5));
   const flyLabel = currentQuestion?.type === 'counting' ? currentQuestion.item?.emoji : currentQuestion?.answer;
 
   const stageInfo = (
@@ -464,9 +464,9 @@ export default function GameScreen() {
     >
       {/* Full-bleed cave background (the Frost Wing's cave has her in it) */}
       {puppet
-        ? <FrostScene progress={progress} eating={eating} showMerge={showMerge} label={flyLabel} activeSkill={activeSkill}
+        ? <PuppetScene key={dragon.id} dragon={dragon} progress={progress} eating={eating} showMerge={showMerge} label={flyLabel} activeSkill={activeSkill}
             roundDone={roundDone} onRoundDone={finishRound}
-            questionRef={questionRef} stageRef={stageRef} hudRef={hudRef} rowLayout={rowLayout} onAge={setFrostAge} />
+            questionRef={questionRef} stageRef={stageRef} hudRef={hudRef} rowLayout={rowLayout} onAge={setPuppetAge} />
         : <CaveBackground dragon={dragon} />}
 
       {/* Persistent marks left by skill activations (scorch, frost, rubble, etc.); the Frost Wing leaves her own in her cave */}

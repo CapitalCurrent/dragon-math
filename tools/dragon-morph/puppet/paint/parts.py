@@ -2,6 +2,7 @@
 Writes rig/<part>_mask.png and a check view looks/_parts_<age>.png. 2026-12-25."""
 import os, sys
 import numpy as np
+from scipy import ndimage
 from PIL import Image
 sys.path.insert(0, r"F:\Software Builds\math-facts\tools\dragon-morph\puppet")
 import samcut
@@ -15,7 +16,7 @@ J = {
               "wing2": [("176,558", "268,352 620,828 300,640")],
               "horns": [("310,124", "268,352"), ("496,155", "268,352")]},
     "stone": {"wing": [("984,206", "612,310 592,580")],
-              "wing2": [("220,228 300,300 160,200 405,250", "612,310 592,580 984,206 560,450")],  # 12/25 soft repaint: one tap took the far wing
+              "wing2": [("220,228 300,300 160,200 405,250", "612,310 592,580 984,206 560,450"), ("465,380", "560,450 612,310")],  # 12/25 soft repaint: one tap took the far wing
               "horns": [("508,124", "612,310"), ("674,114", "612,310"), ("602,156", "612,310")]},
     "shadow": {"wing": [("540,250 640,220 500,350 560,420", "300,380 700,480 800,380")],
                "wing2": [("760,360 820,380 680,470", "540,250 500,350 300,380")],
@@ -23,7 +24,7 @@ J = {
     "glimmer": {"wing": [("796,506", "506,392 506,724")],
                 "wing2": [("196,506", "506,392 506,724")],
                 "horns": [("330,150 390,215", "506,392 196,506 796,506"), ("595,130 640,215", "506,392 196,506 796,506")]},
-    "storm": {"wing": [("826,268 640,300 900,172 640,140 560,480 600,560", "288,372 412,682 380,560")],  # 12/25: + the arm and top bones
+    "storm": {"wing": [("826,268 640,300 900,172 640,140 560,480 600,560 540,455 600,415", "288,372 412,682 380,560")],  # 12/25: + the arm and top bones
               "wing2": [("104,248", "288,372 412,682")],
               "horns": [("268,166", "288,372"), ("434,166", "288,372")]},
 }
@@ -41,7 +42,7 @@ for d in (sys.argv[1:] or J):
         m = np.zeros(a.shape, bool)
         for pos, neg in cuts:
             m |= samcut.cut(tmp, P(pos), P(neg))
-        m &= a
+        m = ndimage.binary_fill_holes(m) & a  # 12/25: no specks left behind inside a part (Ember's wing root)
         Image.fromarray((m * 255).astype("uint8")).save(os.path.join(rig, f"{part}_mask.png"))
         view[m] = view[m] * 0.45 + np.array(COL[part]) * 0.55
         print(d, part, int(m.sum()), flush=True)

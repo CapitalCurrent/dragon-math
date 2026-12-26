@@ -9,6 +9,42 @@ moves. Ryan's verdict on it: *"so much better than anything we have done so far"
 that worked: the happy wing shakes, the number getting eaten, and standing ON the cave floor ("our previous
 attempts looked like things were just floating randomly"). Keep all three for every dragon.
 
+## START HERE: the best process (after two dragons, 12/26)
+
+**State:** Frost Wing and Ember Drake are puppets. Stone, Glimmer, Shadow and Storm have approved looks, and all four ages
+of each are painted, cut and checked (`work/<dragon>-puppet/ages/aN/rig/pic_nobg.png`, seeds in `puppet/looks/picks7.json`
+and the memory file). The next dragon starts at step 3 below. Order so far: whichever Ryan names.
+
+1. **Ask Ryan which dragon**, and wait for his word (he saves the allowance for the work app).
+2. **Put three pictures side by side before any work:** the approved sheet, the egg on the live egg screen, and her cave.
+   Read what `CHECKPOINT.md` and the memory file say about that dragon. Everything must match these three.
+3. **Rig all four ages:** closed eyes, part outlines, `rig_age.py`, `pose_check.py` (steps 3-4 below).
+4. **Egg, then pool:** her live egg, with every foot meeting its own reflection (step 5; Ember 4 and 6).
+5. **Growth table, then five powers** that each do something different, each leaving something behind in the cave.
+6. **Into the real game on a branch (a worktree) FIRST, then the review page.** The page hides what only the game shows.
+7. **Walk it in Chrome** (what this family uses): `puppet/walk/round_walk.js` on 8 sizes and `powers_walk.js`, on the
+   production build. Safari's engine: one phone round, as a compatibility and speed check.
+8. **One page, one approval, one deploy paste.** Merge into main only after the walk passes.
+
+### Mistakes we made, and the rule from each
+
+| What went wrong | The rule |
+|---|---|
+| Ember was built from an old red egg; Iona's pick was the spiral one, live since September. Claude even told Ryan it was her egg. | Look at the live egg screen first. Never say "her egg" from a file name. |
+| The tap cuts sliced off spikes, toes, a tail tip and a whole wing. Nobody saw it for four rounds. | `sheet_own.py` + `audit_cuts.py`, and look at each cut next to the ORIGINAL sheet. |
+| Claude said the spikes were fixed when they were not. | Say "fixed" only after comparing with the original, zoomed 3x on a dark background. |
+| Rough outlines: the upscaler put teeth on hard edges and the repaint traced them. | Scale colour and outline apart (`upscale.py` does). |
+| Hand-pasted a missing wing, wrong way round, twice. | Never paste a part. The engine paints it, or the sheet is redrawn. |
+| Sheets with one wing, or wings that vanished at the next age. | Count legs AND wings at every age before Ryan or Iona sees a sheet. |
+| "A tongue of fire" painted faces; "campfire" painted logs. | Draw the rough shape, let the engine paint over it. |
+| The egg, nest and feet seemed to float. | Contact shadow + reflection flipped about where EACH foot touches + a wet line. |
+| Old Ember's painted powers would have switched on for new Ember and stuck the round. Only the real game showed it. | Play a full round in the real game before asking for approval. |
+| The power's name ran off the phone's right edge (Frost too). | Look at phone pictures of every power, not only the error list. framer-motion replaces a plain `transform`; centre with `x: '-50%'`. |
+| All powers looked alike. | Write one line per power, "what it does, what it leaves behind", before coding. |
+| Long tests in Safari's engine while the family has no Apple device. | Chrome first; Safari short. |
+| Review pages lost their picks on going back. | One live listener on the page's saved answers. |
+| Many review rounds because pages went out before our own check. | Our own check against the original first; one page per question. |
+
 ## Why a puppet, not AI frames (the Ember lesson)
 
 Ember (v2.8, `CHECKPOINT.md`) used one AI painting per answer, LTX video clips and AI-painted mouths. Every
@@ -238,29 +274,14 @@ answers in chat.
 3. **Tests:** `src/puppet/*.test.js`. They cover the age mapping, a row for every answer, the eye climbing
    3–13 % per answer, a swirl changing her size by less than 6 %, the end being more than 3× the hatch,
    the tint never dropping, and the camera.
-4. **Walk a full round on 8 screen sizes**, in chromium and webkit, on the dev server and on the production
-   build. Frost's scripts are in the session scratchpad, so they are lost after a reboot; rewrite them from
-   the notes below.
+4. **Walk a full round on 8 screen sizes** in chromium on the production build, plus one webkit phone round:
+   `puppet/walk/round_walk.js` and `powers_walk.js` (usage at the top of each).
 5. Bump the minor version, commit with explicit paths, and give Ryan his deploy paste.
 
-## The game engine: what is general now, and what to change before a second puppet
+## The game engine: layout and speed notes
 
-**Today (v2.10.0):**
-- `src/puppet/frostPuppet.js` is the engine, ported from round2.
-- `src/puppet/camera.js` frames the scene.
-- `src/components/FrostScene.js` is the React wrapper. `isPuppet = dragon.id === 'frost'`.
-- `GameScreen` and `VictoryScreen` switch to the puppet with `isPuppet`.
-- `DragonSelectScreen` preloads the assets.
-
-**Make these per-dragon before the second one** (a one-time job, about ½ session, then re-run Frost's tests
-and walks to prove nothing moved):
-- `isPuppet` → a set of puppet ids. `BASE = ${PUBLIC_URL}/<id>`.
-- `GROW`, `SPANS`, `AGES`, the egg size and position (`ES`, `EGG_MID`) → a per-dragon `puppet.json` in
-  `public/<id>/`, loaded with the rigs.
-- **The effects theme.** The frost swirl, the snow sparkles and the ice-blue splash colours are Frost's.
-  Each dragon needs its own swirl: flame, moss/dust, smoke, sparkle or lightning, say. **That is a choice
-  for Ryan and Iona, so show it on the step 3 page; don't guess it.**
-- Rename `frostPuppet` / `FrostScene` → `dragonPuppet` / `PuppetScene`, and the `fw` id prefix.
+The engine is general since v2.12.0 (see "Ember Drake" below). A new dragon = one new file `src/puppet/<dragon>.js`, one line in
+`PUPPETS` (`src/components/PuppetScene.js`), her cave picture, and `public/<dragon>/`.
 
 **Layout notes that were hard-won (keep them):**
 - **Camera.** `WORLD` = cave px {x0 236, y0 132, x1 904, y1 800}.
@@ -317,7 +338,7 @@ check whenever the engine changes. Phone size on WebKit: Ember 66 -> 39 fps, Fro
 
 | Dragon | Egg (keep it) | Stages in `dragons.js` | What exists | Notes |
 |---|---|---|---|---|
-| Ember Drake (DONE, v2.12.0) | the spiral egg on its claw stand (`scaleegg2_daily_42`), NOT `egg-ember.webp` | Spark Hatchling → Flame Whelp → Fire Drake → Inferno Dragon | Live v2.8 morph frames | Replaces live art. Ask whether Iona wants Ember redone at all, and whether its look should stay. |
+| Ember Drake (DONE, v2.12.0) | the spiral egg on its claw stand (`scaleegg2_daily_42`), NOT `egg-ember.webp` | Spark Hatchling → Flame Whelp → Fire Drake → Inferno Dragon | Puppet, `public/ember/` | Look approved 12/25, whole round approved 12/26. |
 | Stone Tail | `egg-stone.webp` (mossy) | Sprout Hatchling → Boulder Whelp → Mountain Drake → Titan Dragon | Old sprite art only | Moss and plants on the back are part of the look. |
 | Shadow Fang | `egg-shadow.webp` (dark) | Shade Hatchling → Night Whelp → Phantom Drake → Void Dragon | Old sprite art only | A dark dragon on a dark cave: check that it stands out; purple lightning is its theme. |
 | Glimmer Wing | `egg-glimmer.webp` (golden) | Sparkle Hatchling → Radiant Whelp → Solar Drake → Celestial Dragon | Old sprite art only | A light dragon: its swirl could be a burst of light. |
@@ -331,18 +352,8 @@ unless she picks otherwise on the looks sheet.
 Frost took about 6 long sessions. That included building every tool, fixing studio bugs and a second
 growth round.
 
-**With the tools in place, each new dragon is about 4–5 sessions:**
-
-| Step | Sessions |
-|---|---|
-| Looks sheet | 1 |
-| Painting, eyes and rig for all 4 ages | 2 |
-| Egg and growth plan | ½ |
-| Review page | ½–1 |
-| Into the game | ½–1 |
-
-The first one after Frost also carries the ½-session engine generalisation. The waits for Iona's picks
-and verdicts come on top.
+Ember took about 1½ sessions from approved, clean cuts to the finished game version, with the engine made general on the
+way. The other four already have those cuts, so plan **about 1–2 sessions each**. Waits for picks come on top.
 
 ## Where everything is
 - **Tools (committed):** `tools/dragon-morph/puppet/` — samcut, upscale, rig_kid (step 2), rig_age,
@@ -350,7 +361,7 @@ and verdicts come on top.
   round.html, round2.html.
 - **Frost work files (gitignored, local only):** `tools/dragon-morph/work/frost-puppet/` — sheets, ref,
   whelp, ages, egg, round, round2, growth, page.
-- **Game:** `public/frost/` · `src/puppet/` · `src/components/FrostScene.js`.
+- **Game:** `public/frost/` · `src/puppet/` · `src/components/PuppetScene.js`.
 - **Studio:** `F:\Software Builds\ComfyUI_Windows_portable\cc-gen.py`. Read `README-CapitalCurrent.md`
   for the flags: --ref / --init / --mask / --control / --count / --out / --sheet, and the zimage tier.
   Use only commercial-safe tiers: `zimage` and `daily` are fine; `personal` is not.

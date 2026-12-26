@@ -211,7 +211,7 @@ function reducer(state, action) {
       };
     }
 
-    // the win screen, once the last number is eaten and any power has played (GameScreen / FrostScene decide when)
+    // the win screen, once the last number is eaten and any power has played (GameScreen / PuppetScene decide when)
     case 'FINISH_ROUND':
       if (!state.roundDone) return state;
       return { ...state, roundDone: false, screen: SCREENS.VICTORY, activeSkill: null, activePower: null };

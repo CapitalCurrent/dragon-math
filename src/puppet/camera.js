@@ -1,7 +1,7 @@
-// Where the cave shows on screen, for the Frost Wing puppet.
+// Where the cave shows on screen, for a puppet dragon.
 //
 // The cave painting is 1600 x 900 cave px. Her whole world - the grown-up at answer 20 from tail tip to
-// snout, antlers to the splashes under her feet - is WORLD. It must stay on screen inside `stage`, the
+// snout, antlers to the splashes under her feet - is WORLD (each dragon has her own: frost.js, ember.js). It must stay on screen inside `stage`, the
 // part of the screen the game leaves for her (screen px: l, t, r, b), with nothing of the game on top.
 //
 // 1. COVER: the same framing every other dragon gets (the painting fills the whole screen), slid as far as
@@ -12,11 +12,11 @@
 
 export const CAVE_W = 1600;
 export const CAVE_H = 900;
-export const WORLD = { x0: 236, y0: 132, x1: 904, y1: 800 };
+export const FROST_WORLD = { x0: 236, y0: 132, x1: 904, y1: 800 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export function frostCamera(W, H, stage, { cover = true } = {}) {
+export function dragonCamera(W, H, stage, { cover = true, world: WORLD = FROST_WORLD } = {}) {
   const ww = WORLD.x1 - WORLD.x0, wh = WORLD.y1 - WORLD.y0;
   if (cover) {
     const s = Math.max(W / CAVE_W, H / CAVE_H);

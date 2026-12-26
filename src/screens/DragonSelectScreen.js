@@ -5,11 +5,12 @@ import { DRAGON_LIST } from '../data/dragons';
 
 import { EGG_ART, stylesAvailable, morphSetFor } from '../components/DragonSprite';
 import { ART_STYLES, getArtStyle, setArtStyle } from '../utils/artStyle';
-import { preloadFrost } from '../components/FrostScene';
+import { isPuppet, preloadPuppets } from '../components/PuppetScene';
 
-// Art-style picker: only shown when at least one dragon has more than one style exported.
+// Art-style picker: only shown when at least one dragon has more than one style exported
+// (the puppet dragons have one look, so they do not count).
 function StylePicker({ style, onChange }) {
-  const available = new Set(DRAGON_LIST.flatMap(stylesAvailable));
+  const available = new Set(DRAGON_LIST.filter(d => !isPuppet(d)).flatMap(stylesAvailable));
   const choices = ART_STYLES.filter(s => available.has(s.id));
   if (choices.length < 2) return null;
   return (
@@ -39,8 +40,8 @@ export default function DragonSelectScreen() {
   // the chosen art style lives here so the egg portraits below re-render with it
   const [style, setStyle] = useState(getArtStyle());
   const changeStyle = (id) => { setArtStyle(id); setStyle(id); };
-  // the Frost Wing's puppet pictures (1.8 MB) start loading while the eggs are being looked at
-  useEffect(() => { preloadFrost(); }, []);
+  // the puppet dragons' pictures (about 2 MB each) start loading while the eggs are being looked at
+  useEffect(() => { preloadPuppets(); }, []);
 
   return (
     <div className="min-h-screen flex flex-col items-center px-4 py-8">
@@ -85,7 +86,7 @@ export default function DragonSelectScreen() {
             {/* Egg preview */}
             <div className="mb-3 h-[150px] flex items-end justify-center">
               <img
-                src={morphSetFor(dragon, style)?.eggPortrait || EGG_ART[dragon.id]}
+                src={morphSetFor(dragon, isPuppet(dragon) ? ART_STYLES[0].id : style)?.eggPortrait || EGG_ART[dragon.id]}
                 alt={`${dragon.name} egg`}
                 className="max-h-[150px] w-auto select-none pointer-events-none"
                 style={{ filter: `drop-shadow(0 6px 16px ${dragon.colors.glow}45)` }}

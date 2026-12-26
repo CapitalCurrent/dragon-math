@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Drake: try a whole round</title>
+<meta name="claude:search" content="A playable test page for a kids' math game: Ember Drake, a lava dragon, hatches from her egg in a cave and grows with every right answer. Buttons feed her a number, play a whole round, and show her five fire powers; a notes box saves Approve or Needs changes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0705;--card:#1b110c;--ink:#fff3e6;--soft:#cdb3a1;--line:#3a251a;--c:#ff8a2e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,4.4vw,40px)}h2{font-size:22px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,14px)}
+header{padding:18px 0 12px}header p{margin:6px 0 0;color:var(--soft);max-width:44em}
+#stage{position:relative;width:100%;aspect-ratio:16/9;max-height:72vh;border-radius:20px;overflow:hidden;background:#060302;border:1px solid var(--line)}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#who{position:absolute;left:14px;top:12px;z-index:2;font:600 18px/1.2 Fredoka,Nunito,sans-serif;text-shadow:0 1px 6px #000}
+#who small{display:block;font:400 14px/1.4 Nunito,sans-serif;color:var(--soft)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);z-index:3;background:#060302}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+button{font:600 18px/1 Fredoka,Nunito,sans-serif;min-height:52px;padding:0 20px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.42;cursor:default}
+#feed{background:var(--c);border-color:var(--c);color:#240c02;font-size:21px;padding:0 28px}
+.powers button span{margin-right:8px}
+.notes{background:var(--card);border-radius:18px;padding:clamp(12px,2vw,20px);display:grid;gap:12px;margin:22px 0 40px}
+.notes p{margin:0;color:var(--soft)}.notes ul{margin:0;padding-left:1.2em;color:var(--soft)}
+button[aria-pressed="true"][data-v="approve"]{background:var(--c);border-color:var(--c);color:#240c02}
+button[aria-pressed="true"][data-v="change"]{background:#ffd27a;border-color:#ffd27a;color:#240c02}
+label{display:grid;gap:6px;color:var(--soft);font-size:15px}
+textarea{width:100%;min-height:84px;resize:vertical;border-radius:12px;border:1px solid var(--line);background:#0b0604;color:var(--ink);font:16px/1.45 Nunito,sans-serif;padding:10px 12px}
+.st{min-height:1.4em;font-size:15px;font-weight:700;color:var(--c)}
+@media(max-width:640px){#stage{aspect-ratio:1/1;max-height:none}#feed{flex:1 1 100%}.bar button{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Meet Ember Drake!</h1><p>Press <b>Right answer!</b> to feed her a number. Three numbers hatch the egg, and she grows a little every time. Then try her five fire powers.</p></header>
+<div id="stage"><div id="who"><span id="name">Ember Egg</span><small id="count">0 of 20</small></div><div id="load" role="status">Waking up the egg…</div><svg id="s" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ember Drake in her lava cave"></svg></div>
+<div class="bar"><button id="feed" type="button" disabled>Right answer!</button><button id="auto" type="button" disabled>Play the whole round</button><button id="again" type="button" disabled>Start over</button></div>
+<h2>Her powers</h2>
+<div class="bar powers" id="powers"></div>
+<section class="notes" aria-labelledby="nh"><h2 id="nh">What do you think?</h2>
+<p>Things to look at:</p><ul><li>the egg, the hatching and the three fire swirls</li><li>her wings, her blink, and how she eats the number</li><li>the pool: do her feet and the nest sit right in it?</li><li>the five powers: is each one different enough?</li></ul>
+<div class="bar" style="margin:0"><button type="button" data-v="approve" aria-pressed="false">Approve</button><button type="button" data-v="change" aria-pressed="false">Needs changes</button></div>
+<label>Notes (what should change?)<textarea id="note"></textarea></label><div class="st" id="st" aria-live="polite"></div></section>
+</div>
+<script src="pack.js"></script><script src="engine.js"></script>
+<script>
+{
+  const D = Puppet.EMBER, KEY = 'ember-round1', $ = id => document.getElementById(id), svg = $('s');
+  const NAMES = ['Ember Egg', 'Spark Hatchling', 'Flame Whelp', 'Fire Drake', 'Inferno Dragon'];
+  const POWERS = [['✨', 'Spark'], ['💨', 'Smoke Puff'], ['🔥', 'Fire Breath'], ['🛡️', 'Flame Shield'], ['💥', 'Inferno Blast']];
+  let n = 0, auto = 0;
+  const e = Puppet.createPuppet(D, { svg, base: '', cave: PACK['cave.webp'], onAge: i => { $('name').textContent = NAMES[i + 1]; document.querySelectorAll('#powers button').forEach(b => { b.disabled = i < 0; }); } });
+  window.e = e; window.ok = 0;
+  $('powers').innerHTML = POWERS.map(([i, p]) => `<button type="button" disabled data-p="${p}"><span aria-hidden="true">${i}</span>${p}</button>`).join('');
+  const place = () => { const b = $('stage').getBoundingClientRect(), W = b.width, H = b.height; if (!W) return; const c = Puppet.dragonCamera(W, H, { l: 0, t: 0.04 * H, r: W, b: 0.97 * H }, { world: D.WORLD }); e.setView(c.vb, c.covers); };
+  new ResizeObserver(place).observe($('stage'));
+  const show = () => { $('count').textContent = `${n} of 20`; $('feed').disabled = n >= 20; $('auto').disabled = n >= 20 && !auto; };
+  const feed = () => { if (n >= 20) return; n++; e.feed(n, { label: String(2 + Math.floor(Math.random() * 80)) }); show(); };
+  const stop = () => { clearInterval(auto); auto = 0; $('auto').textContent = 'Play the whole round'; };
+  $('feed').onclick = () => { stop(); feed(); };
+  $('again').onclick = () => { stop(); n = 0; e.jump(0); show(); };
+  $('auto').onclick = () => { if (auto) return stop(); if (n >= 20) { n = 0; e.jump(0); } $('auto').textContent = 'Pause'; auto = setInterval(() => { const s = e.state(); if (n >= 20) return stop(); if (!s.busy && !s.jobs) feed(); }, 500); };
+  $('powers').onclick = ev => { const b = ev.target.closest('button'); if (b) { stop(); e.power(b.dataset.p); } };
+  e.ready.then(() => { $('load').remove(); $('auto').disabled = $('again').disabled = false; show(); window.ok = 1; }, () => { $('load').textContent = 'The pictures did not load. Please open the page again.'; });
+
+  // notes: saved to review/ember-round1 = {verdict, note, at}
+  let db = null, state = 'wait', r = { verdict: '', note: '' }, touched = false, chain = Promise.resolve(), timer = 0;
+  const paint = () => { document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === r.verdict))); if (document.activeElement !== $('note')) $('note').value = r.note; };
+  const save = () => {
+    if (!db) { $('st').textContent = state === 'off' ? 'This screen can’t save. Tell your dad, so he can tell Claude.' : 'Saving…'; return; }
+    chain = chain.then(async () => { $('st').textContent = 'Saving…'; try { await db.doc(`review/${KEY}`).set({ ...r, at: Date.now() }); $('st').textContent = 'Saved. Claude will see it.'; } catch (err) { $('st').textContent = 'Could not save. Tell your dad, so he can tell Claude.'; } });
+  };
+  document.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => { r.verdict = r.verdict === b.dataset.v ? '' : b.dataset.v; touched = true; paint(); save(); }; });
+  $('note').oninput = () => { r.note = $('note').value; touched = true; clearTimeout(timer); timer = setTimeout(save, 900); };
+  (async () => {
+    try { db = await Promise.race([window.claude?.use ? window.claude.use('db') : null, new Promise(k => setTimeout(() => k(null), 10000))]); } catch (err) { db = null; }
+    if (!db) { state = 'off'; if (touched) save(); return; }
+    state = 'on'; if (touched) save();
+    db.doc(`review/${KEY}`).onSnapshot(d => { if (touched) return; const v = (d.data && d.data()) || {}; r = { verdict: String(v.verdict || ''), note: String(v.note || '') }; paint(); }, () => {});
+  })();
+}
+</script>
+</body>
+</html>

@@ -21,6 +21,7 @@ EDGE_IN, SOFT = 3.0, 3.0          # cave px
 FADE_TOP, FADE_BOTTOM, FADE_FROM, FADE_TO = 1.0, 0.62, 795, 872   # strength by cave y
 
 src, out = sys.argv[1], sys.argv[2]
+if len(sys.argv) > 4: FADE_FROM, FADE_TO = float(sys.argv[3]), float(sys.argv[4])      # another pool: where it fades (cave y)
 js = open(src, encoding='utf-8').read()
 m = re.search(r"const PUDDLE = ((?:'[^']*'\s*\+?\s*)+);", js)
 d = ''.join(re.findall(r"'([^']*)'", m.group(1)))

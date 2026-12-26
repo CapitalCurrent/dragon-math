@@ -123,7 +123,7 @@ def root_fill(rgb, alpha, part, under, pivot, near, radius, yy, xx, below=None):
     px, py = pivot
     root = under & ~part & (dist < near) & (((xx - px) ** 2 + (yy - py) ** 2) < radius ** 2)
     if below is not None:      # nothing hidden further below the hinge than this: a high flap would swing it out
-        root &= yy < py + below
+        root &= (yy < py + below) | (dist < 14)      # (a thin strip stays: no hairline of light along the seam)
     out = rgb.copy(); out[root] = rgb[iy[root], ix[root]]
     out = np.where(root[..., None], cv2.GaussianBlur(out, (0, 0), 2), out).astype(np.uint8)
     a = alpha * part; a[root] = 255

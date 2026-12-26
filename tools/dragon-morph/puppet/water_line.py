@@ -38,9 +38,12 @@ GLINT_W = 1.3         # cave px: half-width of the bright line at the water leve
 EGG_SCALE = 0.75      # cave px per egg px (frostPuppet.js ES)
 MID_SIZE = [0.225, 0.29, 0.42, 0.57]   # cave px per painting px in the middle of each age (GROW)
 THEMES = {"frost": None,      # another dragon: the tint of her own pool, its glint, and her sizes (4th arg: growth plan)
-          "ember": dict(water=[74, 30, 16], glint=[255, 206, 140])}
+          "ember": dict(water=[74, 30, 16], glint=[255, 206, 140], contact=True)}
 BACK_LINE = 368       # egg px: where the middle of the nest (the shell, the back stones) meets the water
 CONTACT_W, CONTACT_SIG = 61, 14   # egg px: the front's contact curve (highest bottom over W, then a blur)
+
+
+GLINT_A, EVEN = 0.55, 0      # themes with contact: a softer line, its height evened out over EVEN columns (no stair-steps)
 
 
 def wet_overlay(alpha, floor_y, depth, touch, glint_w, contact=None):
@@ -49,16 +52,20 @@ def wet_overlay(alpha, floor_y, depth, touch, glint_w, contact=None):
     H, W = alpha.shape
     out = np.zeros((H, W, 4), np.float32)
     solid = (alpha if contact is None else contact) > 0.5
+    even = None
+    if EVEN:
+        b = np.array([solid[:, x].nonzero()[0].max() if solid[:, x].any() else np.nan for x in range(W)], np.float32); ok = ~np.isnan(b)
+        w = gaussian_filter1d(ok.astype(np.float32), EVEN); even = gaussian_filter1d(np.where(ok, b, 0), EVEN) / np.maximum(w, 1e-3)
     for x in range(W):
         rows = np.nonzero(solid[:, x])[0]
         if not len(rows):
             continue
         yb = rows.max()
-        gap = floor_y - yb
+        gap = (floor_y if np.isscalar(floor_y) else floor_y[x]) - yb
         if touch is not None and gap > touch:
             continue                                  # this column does not reach the water
         k = 1.0 if touch is None else float(np.clip(1 - max(gap, 0) / touch, 0, 1)) ** 0.7
-        top = yb - depth
+        top = (even[x] if even is not None else yb) - depth
         y0 = max(int(np.floor(top)) - 2, 0)
         for y in range(y0, yb + 1):
             a = alpha[y, x]
@@ -71,7 +78,7 @@ def wet_overlay(alpha, floor_y, depth, touch, glint_w, contact=None):
                 out[y, x, 3] = t
             g = max(0.0, 1 - abs(y - top) / glint_w)  # the bright line where the surface touches
             if g > 0:
-                ga = 0.55 * g * k * a
+                ga = GLINT_A * g * k * a
                 tot = ga + out[y, x, 3] * (1 - ga)
                 if tot > 0:
                     out[y, x, :3] = (GLINT * ga + out[y, x, :3] * out[y, x, 3] * (1 - ga)) / tot
@@ -156,24 +163,54 @@ def egg_reflection(frost):
           round(float(line[cols].max()), 1), 'back_line', back_line)
 
 
+def foot_line(base, tail, floor):
+    """per column: the row where she meets the water. Her far foot and the tail lying behind her touch it further
+    back (higher up the picture) than the near foot; between them the line runs straight, past them it stays."""
+    H, W = base.shape; a = np.maximum(base, tail) > 0.5; lim = 0.062 * H
+    b = np.array([a[:, x].nonzero()[0].max() if a[:, x].any() else -1 for x in range(W)], np.float32)
+    ok = (b >= 0) & (floor + 6 - b < lim); xs = np.nonzero(ok)[0]
+    low = -minimum_filter1d(-np.where(ok, b, -1e6), 9)          # a toe's own bottom, not the notch beside it
+    return gaussian_filter1d(np.interp(np.arange(W), xs, low[xs]), 7).astype(np.float32)
+
+
+def feet_reflection(d, rig):
+    """base_r / tail_r.webp: her body and tail upside down about that line, so no part that stands or lies in the
+    water shows a gap above its reflection (Ryan 12/25, asked for on Frost's nest)."""
+    W, H = rig['canvas']; pic = {}
+    for n in ('base', 'tail'):
+        p = rig['parts'][n]; c = np.zeros((H, W, 4), np.uint8); c[p['y']:p['y'] + p['h'], p['x']:p['x'] + p['w']] = np.asarray(Image.open(os.path.join(d, n + '.webp')).convert('RGBA')); pic[n] = c
+    line = foot_line(pic['base'][..., 3] / 255, pic['tail'][..., 3] / 255, rig['feet'][1]); rig['refl'] = {}
+    for n, c in pic.items():
+        r = mirror_about(c, line, np.ones(W, bool)); r[int(line.max()) + 200:] = 0       # only the part the pool can show
+        x0, y0, x1, y1 = tight(r); Image.fromarray(r[y0:y1, x0:x1]).save(os.path.join(d, n + '_r.webp'), quality=84, method=6); rig['refl'][n] = {'x': x0, 'y': y0, 'w': x1 - x0, 'h': y1 - y0}
+    px, py = rig['pivots']['tail']; rig['refl']['pivot'] = [px, round(float(2 * line[int(px)] - py), 1)]
+    return line
+
+
 def age(frost, i):
     d = os.path.join(frost, f'a{i + 1}')
     rig = json.load(open(os.path.join(d, 'rig.json'), encoding='utf-8'))
     b = rig['parts']['base']
     a = np.asarray(Image.open(os.path.join(d, 'base.webp')).convert('RGBA'))[..., 3].astype(np.float32) / 255
     s = MID_SIZE[i]
-    rgba = wet_overlay(a, rig['feet'][1] - b['y'], DEPTH / s, TOUCH / s, GLINT_W / s)
+    floor = rig['feet'][1] - b['y']
+    if CONTACT:
+        floor = feet_reflection(d, rig)[b['x']:b['x'] + b['w']] - b['y'] + 2
+        floor[int(0.595 * rig['canvas'][0]) - b['x']:] = 1e6       # her feet only: the tail lies beside the water line, not in it
+    rgba = wet_overlay(a, floor, DEPTH / s, TOUCH / s, GLINT_W / s)
     Image.fromarray(rgba).save(os.path.join(d, 'feet_wet.webp'), lossless=True)
     rig['wet'] = dict(b)
     json.dump(rig, open(os.path.join(d, 'rig.json'), 'w', encoding='utf-8'), separators=(',', ':'))
     print(f'a{i + 1}', 'columns', int((rgba[..., 3] > 0).any(0).sum()), 'depth rig px', round(DEPTH / s, 1))
 
 
+CONTACT = False
 if __name__ == '__main__':
     frost = sys.argv[1]
     if len(sys.argv) > 2 and THEMES[sys.argv[2]]:
         WATER, GLINT = (np.array(THEMES[sys.argv[2]][k], np.float32) for k in ('water', 'glint'))
         MID_SIZE = [float(v) for v in sys.argv[3].split(',')]
+        CONTACT = THEMES[sys.argv[2]].get('contact', False); GLINT_A, EVEN = 0.32, 5
     egg(frost)
     egg_reflection(frost)
     for i in range(4):

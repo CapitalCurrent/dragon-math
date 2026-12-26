@@ -1,6 +1,6 @@
 # The dragon puppet: how Frost Wing was made, and how to repeat it
 
-> **⛔ DO NOT START another dragon on your own.** Ryan ruled this on 12/20/2026: the other five dragons
+> **⛔ DO NOT START another dragon on your own** (Ember was started on Ryan's word, 12/25). Ryan ruled this on 12/20/2026: the other five dragons
 > (Ember, Stone Tail, Shadow, Glimmer, Storm) are done ONLY when he says there is spare allowance to burn.
 > This page is the recipe for that day. It is not a to-do list.
 
@@ -280,6 +280,31 @@ and walks to prove nothing moved):
   - Live Ember on the same harness: 24 and 11 fps.
 - **The walk script.** Click the popup with `timeout: 500`, because the popup closes itself. A 30 s
   default wait stalls the walk.
+
+## Ember Drake: the second puppet (12/25), and what is general now
+
+Ryan: "Stone approved, start with Ember". Her game code is on the branch `ember-puppet` (a worktree in
+`work/ember-game`), NOT on main, until Ryan says "put it in". What each step used, in order:
+
+1. **Closed eyes on dark skin:** `closed_eye_dark.py` (lid from her own skin), then cc-gen at denoise 0.38, seed 821. The
+   plain `closed_eye.py` left pale smudges. The far eye gets a lid but no lash (it read as a stray "v").
+2. **Part outlines, older ages:** `paint/parts.py ember:a2 ember:a3 ember:a4`.
+3. **Rig:** `ages/ember/aN.json` + `rig_age.py`. New keys: `theme` (deeper twin, glow, mouth), `far_wing_mask`, `far_head` (the
+   far wing runs on behind her chin), `root_below` (no hidden root to swing out on a high flap). Check with
+   `JAW=-13 FAR=14 pose_check.py`: the far wing turns the OTHER way when both wings show.
+4. **Egg without a base:** `nest_init.py` -> cc-gen inpaint (nest 1202, empty nest 1304) -> `egg_make.py eggs/ember.json`.
+5. **Growth:** `DRAGON=ember growth/grow_plan.py`.
+6. **Her cave had no puddle:** a pool was inpainted (water 1001) -> `cave-ember-pool.webp`, traced into `PUDDLE`.
+7. **Fire:** `fire_init.py` shapes -> cc-gen denoise 0.58. In words alone "a tongue of fire" gave FACES, "campfire" gave logs.
+   `lava_bake.js` bakes the cracks (seven wide strokes drawn every frame are too slow on Safari).
+8. **Into the game folder:** `publish_rig.py ember <game dir> 790 848`. It also bakes the water lines and `base_r` / `tail_r`:
+   her reflection flipped about where EACH foot and the tail touch, so the far foot shows no gap.
+9. **Review page:** `round_page.py` packs one playable page (engine + every picture in `pack.js`, 3 files).
+
+**The engine is general now** (on the branch): `dragonPuppet.js` moves any dragon; `frost.js` / `ember.js` hold what is hers
+(sizes, GROW, pool, camera WORLD, colours, powers); `PuppetScene.js` has the list `PUPPETS`. The tests run for every dragon.
+Frost was checked pixel for pixel against v2.11.0 with a fixed clock and random numbers: 14 of 14 the same. Repeat that
+check whenever the engine changes. Phone size on WebKit: Ember 66 -> 39 fps, Frost 64 -> 25 on the same machine.
 
 ## Per-dragon starting point
 

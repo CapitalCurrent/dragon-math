@@ -23,7 +23,7 @@ for step in "$@"; do
     stone) paint stone "a cute baby earth dragon hatchling with mossy green speckled stone-textured scales, a pale cream belly, two brown leathery bat wings spread wide, short blunt grey stone horns, a round grey boulder club on the tail tip" ;;
     glimmer) paint glimmer "a cute baby golden dragon hatchling with shining golden scales, a cream belly, two translucent golden wings, spiral golden horns, golden ear frills, a tail with a golden flame-like plume tip" ;;
     storm) paint storm "a cute baby storm dragon hatchling with deep teal-blue scales and glowing yellow lightning flecks, a pale cream belly, two dark teal storm-cloud bat wings with glowing yellow sparks, zigzag yellow lightning-bolt horns" ;;
-    shadow) paint shadow "a cute baby shadow dragon hatchling with deep indigo-purple scales and glowing violet spots, a lilac belly, two small dark purple bat wings on its shoulders, two short smooth stubby rounded purple horn nubs, a curled whip tail" ;;
+    shadow) paint shadow "a cute baby shadow dragon hatchling with dark plum-black scales and glowing violet spots, a pale lilac belly, big glowing violet eyes, two small purple bat wings spread wide, two short smooth stubby rounded purple horn nubs, a curled tail with a wisp of purple smoke" ;;
   esac
 done
 echo ALL DONE

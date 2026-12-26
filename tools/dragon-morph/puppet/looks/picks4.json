@@ -1,0 +1,30 @@
+{
+ "key": "look4",
+ "intro": "Shadow Fang is painted! Here is the one you picked, painted big at every age. Press <b>This one!</b> if you like it, then use the notes box: <b>Approve</b>, or say what should change. The other four eggs are approved and saved.",
+ "dragons": [
+  {
+   "id": "shadow",
+   "name": "Shadow Fang",
+   "color": "#c07ef0",
+   "about": "The smoky purple egg. Its dragon is deep purple with glowing swirls, and smoke curls off its tail.",
+   "eggAlt": "The dark purple egg with lilac veins and smoke",
+   "first": {
+    "letter": "A",
+    "name": "Night Sky",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/y_801.png"
+   },
+   "changes": [
+    "Each age is painted big, in the same pose as your pick. This is how it will look in the game.",
+    "Two wings at every age, and the baby keeps its smooth, stubby horns."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "name": "Painted big",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/painted.png",
+     "desc": "Your pick, painted big at all four ages."
+    }
+   ]
+  }
+ ]
+}

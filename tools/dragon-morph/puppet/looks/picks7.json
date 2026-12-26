@@ -1,0 +1,30 @@
+{
+ "key": "look7",
+ "intro": "You spotted that Stone Tail's kid and teen were missing a wing. They have it now! Press <b>This one!</b> if you like it, then use the notes box: <b>Approve</b>, or say what should change. The other four dragons are saved.",
+ "dragons": [
+  {
+   "id": "stone",
+   "name": "Stone Tail",
+   "color": "#9ccc65",
+   "about": "The mossy stone egg. Its dragon is made of stone, with moss growing on its back and a boulder on the end of its tail.",
+   "eggAlt": "The grey stone egg with green moss and vines",
+   "first": {
+    "letter": "A",
+    "name": "Before",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/_painted_look6.png"
+   },
+   "changes": [
+    "The kid and the teen have both wings now. The second one sits behind the neck, just like the grown-up's.",
+    "Nothing else changed."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "name": "Two wings at every age",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/painted.png",
+     "desc": "Your Stone Tail, with a second wing for the kid and the teen."
+    }
+   ]
+  }
+ ]
+}

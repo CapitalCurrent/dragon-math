@@ -20,7 +20,7 @@ Work goes to `work/<dragon>-puppet/ages/a1..a4/`.
 
 Order: `sheet_own.py` -> `repaint_soft.sh` (stencils from `upscale.py`, then paint) -> `storm_farwing.py`, `wing_tips.py`
 -> `nobg.py` -> `audit_cuts.py` -> `parts.py` -> `painted_sheet.py`.
-Final picks: ember 504 502 503 502 · stone 502 502 502 504 · glimmer 502 501 **922** 502 · storm 502 502 **924 911** ·
+Final picks: ember 504 502 503 502 · stone 502 **931 933** 504 (`stone_farwing.py`: the far wing Iona + Ryan missed) · glimmer 502 501 **922** 502 · storm 502 502 **924 911** ·
 shadow 502 x4. Inpaints: `cc-gen --tier daily --init init.png --mask mask.png`, seeds 911-914 at denoise 0.6 (Storm's far
 wing), 921-924 at 0.55 (the teens' wing tips). `KEEP_RAW=1 nobg.py …` re-cleans without BiRefNet.
 Set aside per age: `_hard_edge/` (first paintings), `_soft_edge/` (second), `sheet_cut_sam.png` (the tap cut).

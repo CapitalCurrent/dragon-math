@@ -120,6 +120,10 @@ Ask for the go-ahead, and get **one approval per step**. Each step ends on a pag
    `puppet/samcut.py <sheet> <dir> <name> "x,y x,y …" "not-x,y …"`
 2. **Upscale it 4×** onto a white SDXL canvas: `puppet/upscale.py <cut> <dir> <name> 960x1088`. Frost used
    960x1088 for the baby, 1088x1088 for the teen and 1152x1152 for the grown-up.
+   The stencil keeps the **sheet's own soft edge** (12/25): the mask is grown 3 px and feathered, and only a
+   neighbour past it turns white. A hard mask on white gives stair-steps that the 4× blows up and the repaint
+   traces as rough spikes and fuzzy leg outlines. Ryan saw them on the Shadow grown-up, and all 20 ages of the
+   other five were painted again (`paint/repaint_soft.sh`; the old work is in each age's `_hard_edge/`).
 3. **Repaint it with the pose lock.** The control keeps every leg where her sheet has it:
    ```
    cc-gen.py --tier daily --seed 501 --count 4 --init a1_white.png --denoise 0.42 \

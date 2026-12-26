@@ -1,0 +1,31 @@
+{
+ "key": "look5",
+ "intro": "Shadow Fang is painted again, now with smooth edges. Compare it with your last pick. Press <b>This one!</b> if you like it, then use the notes box: <b>Approve</b>, or say what should change.",
+ "dragons": [
+  {
+   "id": "shadow",
+   "name": "Shadow Fang",
+   "color": "#c07ef0",
+   "about": "The smoky purple egg. Its dragon is deep purple with glowing swirls, and smoke curls off its tail.",
+   "eggAlt": "The dark purple egg with lilac veins and smoke",
+   "first": {
+    "letter": "A",
+    "name": "Painted, rough edges",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/_painted_hard_edge.png"
+   },
+   "changes": [
+    "The edges are smooth now. Dad spotted rough spikes under the wings and a fuzzy leg outline, so every age is painted again with clean edges.",
+    "Same pose and colours as before, two wings at every age, and the baby keeps its smooth, stubby horns.",
+    "The other four dragons got the same smooth edges. They still look the way you approved them."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "name": "Painted, smooth edges",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/painted.png",
+     "desc": "Your pick, painted big at all four ages, with smooth edges."
+    }
+   ]
+  }
+ ]
+}

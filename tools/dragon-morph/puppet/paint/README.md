@@ -8,6 +8,8 @@ Work goes to `work/<dragon>-puppet/ages/a1..a4/`.
   inside). The Storm baby's cut is mirrored (it faced the other way); never mirror a whole sheet.
 - `paint_babies.sh <step …>` / `paint_ages.sh` (`DRAGONS=… AGES=…`): upscale onto an SDXL canvas, then 4
   pose-locked repaints, seeds 501-504, in `redo/`.
+- `repaint_soft.sh` (`DRAGONS=… AGES=…`): 12/25, every age painted again from the soft-edge stencil (same canvases,
+  prompts and seeds); the old stencil + paintings go to each age's `_hard_edge/` first (the baby rigs were set aside by hand).
 - `strip.py <dragon> <age>`: the source and its 4 candidates side by side (`work/looks/_strip_*`), to count legs and wings.
 - `nobg.py dragon:age:seed …`: the pick goes to `rig/pic.png` + `rig/pic_nobg.png` (BiRefNet, CPU).
 - `parts.py [dragon …]`: wing, wing2 and horn masks on the baby (`rig/*_mask.png`) + a check view.

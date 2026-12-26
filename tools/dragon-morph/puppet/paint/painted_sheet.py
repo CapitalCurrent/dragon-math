@@ -14,7 +14,7 @@ for job in sys.argv[2:]:
     place = json.load(open(os.path.join(A, f"{age}_place.json")))
     x, y, w, h = place["box"]
     pic = Image.open(os.path.join(A, "redo", f"{age}_{seed}.png")).convert("RGB").crop((x, y, x + w, y + h))
-    b = Image.open(os.path.join(A, "sheet_cut.png")).getbbox()
+    b = place.get("sheet_box") or Image.open(os.path.join(A, "sheet_cut.png")).getbbox()
     if d == "storm" and age == "a1":  # its cut was mirrored over the whole sheet: put it back where it stood
         b = (1536 - b[2], b[1], 1536 - b[0], b[3])
     bw, bh = round((b[2] - b[0]) * K), round((b[3] - b[1]) * K)

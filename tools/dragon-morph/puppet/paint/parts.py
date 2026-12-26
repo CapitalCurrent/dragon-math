@@ -3,7 +3,7 @@ Writes rig/<part>_mask.png and a check view looks/_parts_<age>.png. 2026-12-25."
 import os, sys
 import numpy as np
 from scipy import ndimage
-from PIL import Image
+from PIL import Image, ImageDraw
 sys.path.insert(0, r"F:\Software Builds\math-facts\tools\dragon-morph\puppet")
 import samcut
 
@@ -12,22 +12,26 @@ P = lambda s: [tuple(float(v) for v in p.split(",")) for p in s.split()]
 age = "a1"
 # part: list of (pos, neg) cuts that are OR-ed together
 J = {
-    "ember": {"wing": [("786,476 682,392", "620,828 268,352")],
-              "wing2": [("176,558", "268,352 620,828 300,640")],
-              "horns": [("310,124", "268,352"), ("496,155", "268,352")]},
-    "stone": {"wing": [("984,206", "612,310 592,580")],
-              "wing2": [("220,228 300,300 160,200 405,250", "612,310 592,580 984,206 560,450"), ("465,380", "560,450 612,310")],  # 12/25 soft repaint: one tap took the far wing
-              "horns": [("508,124", "612,310"), ("674,114", "612,310"), ("602,156", "612,310")]},
-    "shadow": {"wing": [("540,250 640,220 500,350 560,420", "300,380 700,480 800,380")],
-               "wing2": [("760,360 820,380 680,470", "540,250 500,350 300,380")],
-               "horns": [("250,180 280,130 220,240", "200,380 300,330"), ("420,180 480,140 380,240", "200,380 300,330 540,250")]},
-    "glimmer": {"wing": [("796,506", "506,392 506,724")],
-                "wing2": [("196,506", "506,392 506,724")],
-                "horns": [("330,150 390,215", "506,392 196,506 796,506"), ("595,130 640,215", "506,392 196,506 796,506")]},
-    "storm": {"wing": [("826,268 640,300 900,172 640,140 560,480 600,560 540,455 600,415", "288,372 412,682 380,560")],  # 12/25: + the arm and top bones
-              "wing2": [("104,248", "288,372 412,682")],
-              "horns": [("268,166", "288,372"), ("434,166", "288,372")]},
+    "ember": {"wing": [("781,477 678,395", "617,824 271,355")],
+              "wing2": [("180,558", "271,355 617,824 302,639")],
+              "horns": [("312,131", "271,355"), ("495,161", "271,355")]},
+    "stone": {"wing": [("979,209", "612,312 593,578")],
+              "wing2": [("226,231 305,302 167,204 408,253", "612,312 593,578 979,209 561,450"), ("468,381", "561,450 612,312")],
+              "horns": [("510,129", "612,312"), ("673,119", "612,312"), ("602,160", "612,312")]},
+    "shadow": {"wing": [("870,300 1000,290 760,440 835,230 920,420", "640,300 690,560 850,690")],
+               "wing2": [("200,250 330,330 450,430 390,200 405,330", "560,330 580,560 500,550")],
+               "horns": [("530,160 510,210", "560,330 610,200"), ("715,130 715,210", "640,300 610,200")]},
+    "glimmer": {"wing": [("786,510", "503,398 503,723")],
+                "wing2": [("199,510", "503,398 503,723")],
+                "horns": [("330,162 389,225", "503,398 199,510 786,510"), ("590,142 634,225", "503,398 199,510 786,510")]},
+    "storm": {"wing": [("817,278 636,309 890,184 636,153 558,484 597,562 539,460 597,421", "293,379 414,681 383,562")],
+              "wing2": [("114,258", "293,379 414,681")],
+              "horns": [("274,178", "293,379"), ("435,178", "293,379")]},
 }
+# wing arms SAM will not take (dark bone on a dark body), traced on the painting; the outline comes from the cut
+ARM = {("ember", "wing"): [(452, 566), (480, 552), (510, 540), (540, 524), (562, 500), (592, 520), (575, 575), (530, 592),
+                           (505, 612), (487, 642), (470, 614), (456, 590)],
+       ("ember", "wing2"): [(210, 490), (244, 490), (258, 512), (279, 538), (270, 575), (256, 606), (244, 618), (246, 580), (234, 540)]}
 COL = {"wing": (0, 255, 0), "wing2": (0, 160, 255), "horns": (255, 255, 0)}
 views = []
 for d in (sys.argv[1:] or J):
@@ -38,11 +42,31 @@ for d in (sys.argv[1:] or J):
     tmp = os.path.join(rig, "_flat.png"); flat.convert("RGB").save(tmp)
     a = np.asarray(rgba)[:, :, 3] > 40
     view = np.asarray(flat.convert("RGB")).astype(float)
+    done = {}
     for part, cuts in J[d].items():
         m = np.zeros(a.shape, bool)
         for pos, neg in cuts:
             m |= samcut.cut(tmp, P(pos), P(neg))
-        m = ndimage.binary_fill_holes(m) & a  # 12/25: no specks left behind inside a part (Ember's wing root)
+        if (d, part) in ARM:
+            im = Image.new("L", rgba.size, 0); ImageDraw.Draw(im).polygon(ARM[(d, part)], fill=255)
+            m |= (np.asarray(im) > 0) & a
+        # 12/25: one smooth outline, no specks inside, no crumbs outside, and the part owns its own soft rim
+        m = ndimage.gaussian_filter(ndimage.binary_fill_holes(m).astype(np.float32), 2.2) > 0.5
+        l, n = ndimage.label(m); sz = ndimage.sum(m, l, range(1, n + 1)); m = np.isin(l, [k for k, z in enumerate(sz, 1) if z > 0.04 * max(sz)])
+        rim = ndimage.binary_dilation(m, iterations=5) & (np.asarray(rgba)[:, :, 3] > 0) & ~ndimage.binary_erosion(a, iterations=4)
+        m = (m | rim) & (np.asarray(rgba)[:, :, 3] > 0)
+        done[part] = m
+    # a loose bit the parts left behind (a thumb claw at the wing's top) belongs to the part it touches
+    rest = a & ~np.any(list(done.values()), axis=0)
+    l, n = ndimage.label(ndimage.binary_opening(rest, iterations=2)); sz = ndimage.sum(rest, l, range(1, n + 1))
+    body = l == 1 + int(np.argmax(sz))
+    loose, n = ndimage.label(rest & ~ndimage.binary_dilation(body, iterations=4, mask=rest))
+    for k in range(1, n + 1):
+        near = ndimage.binary_dilation(loose == k, iterations=3)
+        hit = {p: int((near & q).sum()) for p, q in done.items()}; best = max(hit, key=hit.get)
+        if hit[best]:
+            done[best] = done[best] | (loose == k)
+    for part, m in done.items():
         Image.fromarray((m * 255).astype("uint8")).save(os.path.join(rig, f"{part}_mask.png"))
         view[m] = view[m] * 0.45 + np.array(COL[part]) * 0.55
         print(d, part, int(m.sum()), flush=True)

@@ -15,3 +15,12 @@ Work goes to `work/<dragon>-puppet/ages/a1..a4/`.
 - `parts.py [dragon …]`: wing, wing2 and horn masks on the baby (`rig/*_mask.png`) + a check view.
 - `painted_sheet.py <dragon> a1:seed a2:seed a3:seed a4:seed`: puts the picked paintings back where each age stood
   on the sheet (`work/looks/<dragon>/painted.png`), for the approval page.
+
+## The clean-up of 12/25 (Ryan: "no bad cuts, make them all smooth and precise")
+
+Order: `sheet_own.py` -> `repaint_soft.sh` (stencils from `upscale.py`, then paint) -> `storm_farwing.py`, `wing_tips.py`
+-> `nobg.py` -> `audit_cuts.py` -> `parts.py` -> `painted_sheet.py`.
+Final picks: ember 504 502 503 502 · stone 502 502 502 504 · glimmer 502 501 **922** 502 · storm 502 502 **924 911** ·
+shadow 502 x4. Inpaints: `cc-gen --tier daily --init init.png --mask mask.png`, seeds 911-914 at denoise 0.6 (Storm's far
+wing), 921-924 at 0.55 (the teens' wing tips). `KEEP_RAW=1 nobg.py …` re-cleans without BiRefNet.
+Set aside per age: `_hard_edge/` (first paintings), `_soft_edge/` (second), `sheet_cut_sam.png` (the tap cut).

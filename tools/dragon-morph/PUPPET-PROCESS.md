@@ -118,12 +118,16 @@ Ask for the go-ahead, and get **one approval per step**. Each step ends on a pag
 ### 2. Paint each age big, in the same pose (≈ ½ session per age)
 1. **Cut the age from the sheet**, using SAM 2.1 tap points (CPU, ~5 s):
    `puppet/samcut.py <sheet> <dir> <name> "x,y x,y …" "not-x,y …"`
+   **Then run `paint/sheet_own.py`: the tap cut alone is NOT good enough.** On 12/25 it had silently cut off back
+   spikes, toes, a tail tip and Ember's whole second wing, and nobody saw it for four rounds. sheet_own keeps every
+   painted pixel of the ORIGINAL sheet and uses the tap cuts only to say which dragon owns it. Look at
+   `looks/_own_<dragon>.png` (one colour per age, red = nobody's) next to the sheet before painting.
+   A part that a neighbour hides on the sheet: the engine paints it (rough guide + inpaint mask, `storm_farwing.py`,
+   `wing_tips.py`), never a paste.
 2. **Upscale it 4×** onto a white SDXL canvas: `puppet/upscale.py <cut> <dir> <name> 960x1088`. Frost used
    960x1088 for the baby, 1088x1088 for the teen and 1152x1152 for the grown-up.
-   The stencil keeps the **sheet's own soft edge** (12/25): the mask is grown 3 px and feathered, and only a
-   neighbour past it turns white. A hard mask on white gives stair-steps that the 4× blows up and the repaint
-   traces as rough spikes and fuzzy leg outlines. Ryan saw them on the Shadow grown-up, and all 20 ages of the
-   other five were painted again (`paint/repaint_soft.sh`; the old work is in each age's `_hard_edge/`).
+   The colour and the outline are scaled up **apart** (12/25): the upscaler draws little teeth on any hard edge and
+   the repaint traces them, so it gets the dragon with its colours bled outward, and the outline is one smooth curve.
 3. **Repaint it with the pose lock.** The control keeps every leg where her sheet has it:
    ```
    cc-gen.py --tier daily --seed 501 --count 4 --init a1_white.png --denoise 0.42 \
@@ -134,7 +138,10 @@ Ask for the go-ahead, and get **one approval per step**. Each step ends on a pag
    Frost's chosen seeds were: baby 502 · young 302 · teen 602 · grown-up 701.
 4. **Count the legs** on all 4 candidates, then pick one.
 5. **Remove the background** with BiRefNet: `cc.remove_bg(pic, "birefnet-general")` from cc-gen. This
-   gives `rig/pic_nobg.png`.
+   gives `rig/pic_nobg.png`. For the batch use `paint/nobg.py`: it also smooths the outline, takes out trapped white
+   paper and swaps the white in the rim for the dragon's own colour (a pale line shows on the game's dark sky).
+   Then **`paint/audit_cuts.py`** (holes, specks, parts lost against the sheet, roughness, pale rim) and LOOK at each
+   cut on the dark sky, zoomed 3x: chin, fingers, wing tips, spikes.
 6. **Cut the part masks** with samcut: the near wing (include its arm bone), and the antlers or horns.
 
 ### 3. The closed eye for the blink (≈ ½ session for all ages)

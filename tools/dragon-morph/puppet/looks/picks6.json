@@ -1,0 +1,125 @@
+{
+ "key": "look6",
+ "intro": "All five dragons are cleaned up! Every one was checked against its first drawing, and the missing bits are back. Press <b>This one!</b> if you like it, then use the notes box under each dragon: <b>Approve</b>, or say what should change.",
+ "dragons": [
+  {
+   "id": "shadow",
+   "name": "Shadow Fang",
+   "color": "#c07ef0",
+   "about": "The smoky purple egg. Its dragon is deep purple with glowing swirls, and smoke curls off its tail.",
+   "eggAlt": "The dark purple egg with lilac veins and smoke",
+   "first": {
+    "letter": "A",
+    "name": "Before",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/_painted_hard_edge.png"
+   },
+   "changes": [
+    "The spikes down the back and tail are whole and smooth. Before, most of each spike was cut off.",
+    "The kid has its curl of smoke back."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "name": "Clean and smooth",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/shadow/painted.png",
+     "desc": "The same dragon you picked, with every edge clean at all four ages."
+    }
+   ]
+  },
+  {
+   "id": "ember",
+   "name": "Ember Drake",
+   "color": "#ff7a45",
+   "about": "The lava egg glows like a cooling volcano. Its dragon is made of black lava rock with glowing cracks, and there is no fire on its tail.",
+   "eggAlt": "The lava egg, dark with glowing orange cracks",
+   "first": {
+    "letter": "A",
+    "name": "Before",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/_painted_hard_edge.png"
+   },
+   "changes": [
+    "The grown-up has BOTH wings now. One had been cut off by mistake.",
+    "The baby has its arrow tail tip back, like the bigger ones."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "name": "Clean and smooth",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/ember/painted.png",
+     "desc": "The same dragon you picked, with every edge clean at all four ages."
+    }
+   ]
+  },
+  {
+   "id": "stone",
+   "name": "Stone Tail",
+   "color": "#9ccc65",
+   "about": "The mossy stone egg. Its dragon is made of stone, with moss growing on its back and a boulder on the end of its tail.",
+   "eggAlt": "The grey stone egg with green moss and vines",
+   "first": {
+    "letter": "A",
+    "name": "Before",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/_painted_hard_edge.png"
+   },
+   "changes": [
+    "All the back spikes are whole, and you can see a bit of the second wing behind the kid's and teen's necks."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "name": "Clean and smooth",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/stone/painted.png",
+     "desc": "The same dragon you picked, with every edge clean at all four ages."
+    }
+   ]
+  },
+  {
+   "id": "glimmer",
+   "name": "Glimmer Wing",
+   "color": "#ffd54f",
+   "about": "The golden egg. Its dragon shines like gold, with curly golden horns.",
+   "eggAlt": "The shiny golden egg with scales like coins",
+   "first": {
+    "letter": "A",
+    "name": "Before",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/_painted_hard_edge.png"
+   },
+   "changes": [
+    "All the little back spikes are whole, and the teen's wing ends in a proper point."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "name": "Clean and smooth",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/glimmer/painted.png",
+     "desc": "The same dragon you picked, with every edge clean at all four ages."
+    }
+   ]
+  },
+  {
+   "id": "storm",
+   "name": "Storm Rider",
+   "color": "#4fc3f7",
+   "about": "The thunder egg with lightning cracks. Its dragon has lightning on its scales and lightning-bolt horns.",
+   "eggAlt": "The blue egg with glowing yellow lightning cracks",
+   "first": {
+    "letter": "A",
+    "name": "Before",
+    "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/_painted_hard_edge.png"
+   },
+   "changes": [
+    "The grown-up has a real second wing behind its neck.",
+    "The arrow tail tips are solid and glowing, and the teen has one too.",
+    "The teen has all its toes, and its wing ends in a proper point."
+   ],
+   "looks": [
+    {
+     "letter": "A",
+     "name": "Clean and smooth",
+     "src": "F:/Software Builds/math-facts/tools/dragon-morph/work/looks/storm/painted.png",
+     "desc": "The same dragon you picked, with every edge clean at all four ages."
+    }
+   ]
+  }
+ ]
+}

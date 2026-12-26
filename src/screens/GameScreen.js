@@ -302,7 +302,7 @@ function SkillBlast({ skill, dragon, dispatch, nameOnly = false }) {
       {!nameOnly && <motion.div
         style={{
           position: 'absolute', left: '50%', top: iconTop,
-          fontSize: 110, transform: 'translate(-50%, -50%)',
+          fontSize: 110, x: '-50%',   // framer-motion writes its own transform: a plain one here is lost
           filter: `drop-shadow(0 0 30px ${colors.glow}) drop-shadow(0 0 60px ${colors.primary}cc)`,
         }}
         initial={{ scale: 0, rotate: -30 }}
@@ -319,8 +319,10 @@ function SkillBlast({ skill, dragon, dispatch, nameOnly = false }) {
       {/* Skill name text */}
       <motion.div
         style={{
-          position: 'absolute', left: '50%', top: nameOnly ? '15%' : '62%',
-          transform: 'translate(-50%, -50%)',
+          // centred with x: framer-motion replaces a plain transform, and the name ran off a phone's right edge
+          // (nameOnly, upright: a little higher, above her horns)
+          position: 'absolute', left: '50%', x: '-50%',
+          top: !nameOnly ? '62%' : window.innerHeight > window.innerWidth ? '10.5%' : '15%',
           fontSize: nameOnly ? 28 : 32, fontWeight: 900,
           color: colors.accent,
           textShadow: `0 0 18px ${colors.glow}, 0 0 36px ${colors.primary}, 0 2px 6px rgba(0,0,0,0.6)`,
@@ -341,7 +343,8 @@ export default function GameScreen() {
   const { dragon, progress, eating, showMerge, mouthOpen, currentQuestion, activeSkill, activePower, newSkill, roundDone, dispatch } = useGame();
 
   // Generated POWERS (morph art sets with effect frames): a newly unlocked power performs itself.
-  const morphSet = morphSetFor(dragon);
+  // A puppet dragon performs her powers herself (SkillBar), so her old painted frames play no part.
+  const morphSet = isPuppet(dragon) ? null : morphSetFor(dragon);
   const hasPowers = setHasPowers(morphSet);
   React.useEffect(() => {
     if (!hasPowers || !newSkill) return;

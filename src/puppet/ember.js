@@ -1,5 +1,5 @@
 // THE EMBER DRAKE: her sizes, her place in the lava cave, her colours and her five powers. The engine that moves her is
-// dragonPuppet.js. Iona picked her look 12/25; her egg is the one on the egg screen, unchanged.
+// dragonPuppet.js. Iona picked her look 12/25; her egg is her own pick of 9/6 (the spiral egg on its claw stand), unchanged.
 import { puddlePoints, inside, lerp, clamp, easeOut, easeIn, back, rand, pick } from './puppetMath';
 
 const FLOOR = 790, NEST = 640;

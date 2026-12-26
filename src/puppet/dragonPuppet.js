@@ -128,7 +128,7 @@ export function createPuppet(D, { svg, top = null, base, version = '', cave, onA
     const backLine = (egg.reflect && egg.reflect.back_line) || E0.floor;
     parts.eggR = el('g', {}, parts.reflect);
     const eggBackR = el('g', { transform: css(mul(EGG, [1, 0, 0, -1, 0, 2 * backLine])) }, parts.eggR);
-    img(eggBackR, 'egg', 'pile_back', E.pile_back);
+    if (E.pile_back) img(eggBackR, 'egg', 'pile_back', E.pile_back);   // an egg on a stand (Ember's) has nothing behind it
     parts.shellR = el('g', {}, eggBackR);
     img(parts.shellR, 'egg', 'shell', E.shell);
     const eggFrontR = el('g', { transform: css(E.pile_front_r ? EGG : mul(MIR, EGG)) }, parts.eggR);
@@ -140,7 +140,7 @@ export function createPuppet(D, { svg, top = null, base, version = '', cave, onA
 
     parts.world = el('g', {}, svg);
     parts.eggG = el('g', { transform: css(EGG) }, parts.world);
-    img(parts.eggG, 'egg', 'pile_back', E.pile_back);
+    if (E.pile_back) img(parts.eggG, 'egg', 'pile_back', E.pile_back);
     parts.shell = el('g', {}, parts.eggG);
     img(parts.shell, 'egg', 'shell', E.shell);
     parts.inner = img(parts.shell, 'egg', 'inner', E.inner);
@@ -460,6 +460,8 @@ export function createPuppet(D, { svg, top = null, base, version = '', cave, onA
     spawn(fl, 0.5, (u, n) => { n.setAttribute('r', lerp(30, 300, easeOut(u)).toFixed(1)); n.setAttribute('opacity', (1 - u).toFixed(3)); });
     snowRing(EGG_MID[0], EGG_MID[1], 26, 60, 260, 1.3);
     sparkle(EGG_MID[0], EGG_MID[1], 14, 230, 1.0);
+    // an egg's stand goes with the shell, in the flash: left behind her, its claw looks like a fifth leg
+    if (egg.stand) play(0.3, u => { st.nest = 1 - u; });
     play(0.8, (u, p) => {
       const s = u < 0.45 ? lerp(0.3, 1.08, easeOut(u / 0.45)) : u < 0.7 ? lerp(1.08, 0.97, (u - 0.45) / 0.25) : lerp(0.97, 1, (u - 0.7) / 0.3);
       p.pop = s;
@@ -608,7 +610,7 @@ export function createPuppet(D, { svg, top = null, base, version = '', cave, onA
       sparkle(fx, fy, 18, H * 0.75, 1.1);
       land(0.9);
       if (first) {   // the snowy nest blows away with her first swirl
-        play(0.7, u => { st.nest = 1 - easeOut(u); });
+        if (!egg.stand) play(0.7, u => { st.nest = 1 - easeOut(u); });
         snowRing(NEST, FLOOR - 40, 22, 30, 200, 1.1);
       }
       play(0.9, u => { st.glow = 1 - easeOut(u); });
@@ -745,7 +747,7 @@ export function createPuppet(D, { svg, top = null, base, version = '', cave, onA
     parts.shell.setAttribute('display', 'none'); parts.shellR.setAttribute('display', 'none');
     const i = ageFor(n);
     setAge(i, Math.min(n, 20));
-    st.nest = i === 0 ? 1 : 0;
+    st.nest = i === 0 && !egg.stand ? 1 : 0;
     st.nextBlink = clock + 1.5; st.nextFlick = clock + 2.5; st.nextSettle = clock + 4;
   }
 

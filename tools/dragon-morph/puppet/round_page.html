@@ -44,14 +44,14 @@ textarea{width:100%;min-height:84px;resize:vertical;border-radius:12px;border:1p
 <h2>Her powers</h2>
 <div class="bar powers" id="powers"></div>
 <section class="notes" aria-labelledby="nh"><h2 id="nh">What do you think?</h2>
-<p>Things to look at:</p><ul><li>the egg, the hatching and the three fire swirls</li><li>her wings, her blink, and how she eats the number</li><li>the pool: do her feet and the nest sit right in it?</li><li>the five powers: is each one different enough?</li></ul>
+<p>Things to look at:</p><ul><li><b>New: her egg.</b> It is now the black egg with the fire spirals on its claw stand, the one Iona picked. The first page had an older red egg by mistake.</li><li>the hatching and the three fire swirls</li><li>her wings, her blink, and how she eats the number</li><li>the pool: do her feet and the egg's claws stand right in it?</li><li>the five powers: is each one different enough?</li></ul>
 <div class="bar" style="margin:0"><button type="button" data-v="approve" aria-pressed="false">Approve</button><button type="button" data-v="change" aria-pressed="false">Needs changes</button></div>
 <label>Notes (what should change?)<textarea id="note"></textarea></label><div class="st" id="st" aria-live="polite"></div></section>
 </div>
 <script src="pack.js"></script><script src="engine.js"></script>
 <script>
 {
-  const D = Puppet.EMBER, KEY = 'ember-round1', $ = id => document.getElementById(id), svg = $('s');
+  const D = Puppet.EMBER, KEY = 'ember-round2', $ = id => document.getElementById(id), svg = $('s');
   const NAMES = ['Ember Egg', 'Spark Hatchling', 'Flame Whelp', 'Fire Drake', 'Inferno Dragon'];
   const POWERS = [['✨', 'Spark'], ['💨', 'Smoke Puff'], ['🔥', 'Fire Breath'], ['🛡️', 'Flame Shield'], ['💥', 'Inferno Blast']];
   let n = 0, auto = 0;
@@ -69,7 +69,7 @@ textarea{width:100%;min-height:84px;resize:vertical;border-radius:12px;border:1p
   $('powers').onclick = ev => { const b = ev.target.closest('button'); if (b) { stop(); e.power(b.dataset.p); } };
   e.ready.then(() => { $('load').remove(); $('auto').disabled = $('again').disabled = false; show(); window.ok = 1; }, () => { $('load').textContent = 'The pictures did not load. Please open the page again.'; });
 
-  // notes: saved to review/ember-round1 = {verdict, note, at}
+  // notes: saved to review/ember-round2 = {verdict, note, at}
   let db = null, state = 'wait', r = { verdict: '', note: '' }, touched = false, chain = Promise.resolve(), timer = 0;
   const paint = () => { document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === r.verdict))); if (document.activeElement !== $('note')) $('note').value = r.note; };
   const save = () => {

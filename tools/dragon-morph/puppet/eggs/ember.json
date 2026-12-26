@@ -1,4 +1,6 @@
-{"nest": "work/ember-puppet/egg/nest", "egg": "work/ember-puppet/egg/egg.png", "out": "work/ember-puppet/round/egg",
- "size": [544, 512], "at": [122, 24], "cx": 272, "floor": 474, "es": 0.62, "back_line": 446, "nest_top": 382, "front_from": 384,
- "line": "dark", "gap": 62, "seed": 7, "top": [262, 44], "trunk": [270, 300], "crack_r": [120, 235, 9999], "vein_r": [130, 250, 9999],
- "glow": [255, 104, 10], "core": [255, 246, 200], "light": [255, 164, 48], "edge": [255, 196, 110]}
+{"src": "work/ember-eggchain/scaleegg2_daily_42_rgba.png", "out": "work/ember-puppet/round/egg", "view": "work/ember-puppet/egg/_view_spiral.png",
+ "size": [544, 512], "scale": 0.508, "cx": 272, "egg_cx": 412, "egg_top": 123, "egg_low": 918, "egg_w": 510, "top_at": 13, "floor": 468, "es": 0.56,
+ "rim": [[190, 770], [198, 780], [215, 806], [232, 826], [250, 843], [265, 856], [281, 872], [300, 887], [320, 896], [345, 906], [370, 913], [395, 917], [420, 918], [445, 916], [470, 911], [497, 902], [522, 888], [540, 875], [558, 860], [575, 844], [591, 829], [606, 812], [620, 793], [628, 780], [636, 766]],
+ "stand_top": 824, "roll_y": 696, "shell_line": 992, "back_feet": [[320, 928, 375, 965], [464, 928, 512, 965]], "back_line": [[320, 959], [512, 958]], "front_line": [[185, 1024], [250, 1020], [570, 1022], [648, 1029]], "wet_depth": 7,
+ "ridge": 16, "gap": 62, "seed": 7, "top": [262, 34], "crack_r": [120, 235, 9999],
+ "glow": [255, 104, 10], "core": [255, 246, 200], "light": [255, 196, 84], "edge": [255, 150, 60], "water": [74, 30, 16], "glint": [255, 206, 140]}

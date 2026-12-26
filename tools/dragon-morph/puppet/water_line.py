@@ -211,7 +211,8 @@ if __name__ == '__main__':
         WATER, GLINT = (np.array(THEMES[sys.argv[2]][k], np.float32) for k in ('water', 'glint'))
         MID_SIZE = [float(v) for v in sys.argv[3].split(',')]
         CONTACT = THEMES[sys.argv[2]].get('contact', False); GLINT_A, EVEN = 0.32, 5
-    egg(frost)
-    egg_reflection(frost)
+    if not json.load(open(os.path.join(frost, 'egg', 'egg.json'), encoding='utf-8')).get('stand'):   # egg_stand.py bakes its own
+        egg(frost)
+        egg_reflection(frost)
     for i in range(4):
         age(frost, i)

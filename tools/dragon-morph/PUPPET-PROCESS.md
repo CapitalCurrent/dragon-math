@@ -283,8 +283,8 @@ and walks to prove nothing moved):
 
 ## Ember Drake: the second puppet (12/25), and what is general now
 
-Ryan: "Stone approved, start with Ember". Her game code is on the branch `ember-puppet` (a worktree in
-`work/ember-game`), NOT on main, until Ryan says "put it in". What each step used, in order:
+Ryan: "Stone approved, start with Ember". Built on the branch `ember-puppet`, merged into main
+as v2.12.0 on 12/26. What each step used, in order:
 
 1. **Closed eyes on dark skin:** `closed_eye_dark.py` (lid from her own skin), then cc-gen at denoise 0.38, seed 821. The
    plain `closed_eye.py` left pale smudges. The far eye gets a lid but no lash (it read as a stray "v").
@@ -292,16 +292,23 @@ Ryan: "Stone approved, start with Ember". Her game code is on the branch `ember-
 3. **Rig:** `ages/ember/aN.json` + `rig_age.py`. New keys: `theme` (deeper twin, glow, mouth), `far_wing_mask`, `far_head` (the
    far wing runs on behind her chin), `root_below` (no hidden root to swing out on a high flap). Check with
    `JAW=-13 FAR=14 pose_check.py`: the far wing turns the OTHER way when both wings show.
-4. **Egg without a base:** `nest_init.py` -> cc-gen inpaint (nest 1202, empty nest 1304) -> `egg_make.py eggs/ember.json`.
+4. **HER EGG: the one on the egg screen, checked first.** The live egg of a dragon is `morphSetFor(dragon).eggPortrait`, and only
+   if there is none `EGG_ART` (`egg-<dragon>.webp`). Ember was first built from the old red `egg-ember.webp`; Iona's pick is the
+   spiral egg on its claw stand (9/6, CHECKPOINT.md). Put the tile and the cave egg side by side before going on.
+   - An egg on its own stand: `egg_stand.py eggs/ember.json` (egg cut from the stand along its own edge; cracks only in the
+     black; the stand's feet bake their own reflection; the stand goes with the shell at the hatch: a claw left beside the
+     baby reads as a fifth leg).
+   - An egg with no base: `nest_init.py` -> cc-gen inpaint (nest 1202, empty nest 1304) -> `egg_make.py`.
 5. **Growth:** `DRAGON=ember growth/grow_plan.py`.
 6. **Her cave had no puddle:** a pool was inpainted (water 1001) -> `cave-ember-pool.webp`, traced into `PUDDLE`.
 7. **Fire:** `fire_init.py` shapes -> cc-gen denoise 0.58. In words alone "a tongue of fire" gave FACES, "campfire" gave logs.
    `lava_bake.js` bakes the cracks (seven wide strokes drawn every frame are too slow on Safari).
 8. **Into the game folder:** `publish_rig.py ember <game dir> 790 848`. It also bakes the water lines and `base_r` / `tail_r`:
    her reflection flipped about where EACH foot and the tail touch, so the far foot shows no gap.
+   **Real game check:** `morphSet` must be null for a puppet in GameScreen, or an old dragon's painted powers switch on and stick.
 9. **Review page:** `round_page.py` packs one playable page (engine + every picture in `pack.js`, 3 files).
 
-**The engine is general now** (on the branch): `dragonPuppet.js` moves any dragon; `frost.js` / `ember.js` hold what is hers
+**The engine is general now**: `dragonPuppet.js` moves any dragon; `frost.js` / `ember.js` hold what is hers
 (sizes, GROW, pool, camera WORLD, colours, powers); `PuppetScene.js` has the list `PUPPETS`. The tests run for every dragon.
 Frost was checked pixel for pixel against v2.11.0 with a fixed clock and random numbers: 14 of 14 the same. Repeat that
 check whenever the engine changes. Phone size on WebKit: Ember 66 -> 39 fps, Frost 64 -> 25 on the same machine.
@@ -310,7 +317,7 @@ check whenever the engine changes. Phone size on WebKit: Ember 66 -> 39 fps, Fro
 
 | Dragon | Egg (keep it) | Stages in `dragons.js` | What exists | Notes |
 |---|---|---|---|---|
-| Ember Drake | `egg-ember.webp` + Iona's 9/5 spiral-egg work | Spark Hatchling → Flame Whelp → Fire Drake → Inferno Dragon | Live v2.8 morph frames | Replaces live art. Ask whether Iona wants Ember redone at all, and whether its look should stay. |
+| Ember Drake (DONE, v2.12.0) | the spiral egg on its claw stand (`scaleegg2_daily_42`), NOT `egg-ember.webp` | Spark Hatchling → Flame Whelp → Fire Drake → Inferno Dragon | Live v2.8 morph frames | Replaces live art. Ask whether Iona wants Ember redone at all, and whether its look should stay. |
 | Stone Tail | `egg-stone.webp` (mossy) | Sprout Hatchling → Boulder Whelp → Mountain Drake → Titan Dragon | Old sprite art only | Moss and plants on the back are part of the look. |
 | Shadow Fang | `egg-shadow.webp` (dark) | Shade Hatchling → Night Whelp → Phantom Drake → Void Dragon | Old sprite art only | A dark dragon on a dark cave: check that it stands out; purple lightning is its theme. |
 | Glimmer Wing | `egg-glimmer.webp` (golden) | Sparkle Hatchling → Radiant Whelp → Solar Drake → Celestial Dragon | Old sprite art only | A light dragon: its swirl could be a burst of light. |
